@@ -160,3 +160,15 @@ def test_h1_verdict_rule() -> None:
     flat = dict(good, **{"v100_t16.7": {"none": _block(2.9, 3.5), "per_row": _block(1, 1.5)}})
     assert h1_verdict(flat)["failing_cells"]["no_inflation"] == ["v100_t16.7"]
     assert h1_verdict({})["verdict"] == "falsified"
+
+
+def test_frame_eval_json_round_trip() -> None:
+    import json
+
+    nan = float("nan")
+    fe = _fe("f", [[1.0, 2.0, 0.5], [nan, nan, nan]])
+    back = FrameEval.from_dict(json.loads(json.dumps(fe.to_dict())))
+    assert back.matches == fe.matches and back.iou.shape == (2, 2)
+    assert back.centroid_err_mm[0] == fe.centroid_err_mm[0] and math.isnan(back.centroid_err_mm[1])
+    empty = FrameEval("s", "e", 0, 0, [], [], np.zeros((0, 0)), [], {0.5: []}, [], [])
+    assert FrameEval.from_dict(json.loads(json.dumps(empty.to_dict()))).iou.shape == (0, 0)

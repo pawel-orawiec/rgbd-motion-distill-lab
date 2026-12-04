@@ -42,6 +42,17 @@ and non-commercial licences are excluded.
 | Checkpoint used | `sam2.1_hiera_large.pt`, SHA-256 `2647878d5dfa5098f2f8649825738a9345572bae2d4350a2468587ece47dd318` (verified at load time in `benchmarks/colab/r0_baselines.py`) |
 | Code | `https://github.com/facebookresearch/sam2` @ `2b90b9f5ceec907a1c18123530e92e794ad901a4` (Apache-2.0; the demo front-end's separate licences are not used) |
 
+### Gate R1 edge candidates (licence verified 2026-12-04; nothing downloaded yet)
+
+The licence was checked on the canonical pages before any download. The exact Hub or release
+revision and file SHA-256 are added here at first download, and each runner checks the SHA-256
+at load time.
+
+| Candidate | Weights licence | Code licence | Sources checked | Notes |
+|---|---|---|---|---|
+| EfficientViT-SAM L0 / L1 (`efficientvit_sam_l0.pt`, `efficientvit_sam_l1.pt`, 512×512 input) | **Apache-2.0** (Hugging Face `mit-han-lab/efficientvit-sam` licence header; no use restriction stated on the card or in the README) | **Apache-2.0** (`github.com/mit-han-lab/efficientvit` `LICENSE`) | GitHub README and `LICENSE`, `applications/efficientvit_sam/README.md`, Hugging Face model card | The README states the weights were distilled from SAM ViT-H and trained on SA-1B. The SAM 2.1 Teacher has the same origin; neither dataset's images are used or redistributed here. The upstream repo is unmaintained since 2025-09-05, so a commit is pinned at first use. |
+| RF-DETR-Seg Nano / Small (`rfdetr` package classes `RFDETRSegNano`, `RFDETRSegSmall`) | **Apache-2.0**. The README licence table lists "RF-DETR-Seg, every size (Nano through 2XLarge)" as Apache 2.0, and the segmentation docs agree. | **Apache-2.0** (`github.com/roboflow/rf-detr` `LICENSE`) | GitHub README and `LICENSE`, `rfdetr.roboflow.com` segmentation docs | The PML 1.0 licence covers only *detection* Atto/Femto/Pico/XL/2XL (`rfdetr[plus]`) and NAS models; none of these are used, and `rfdetr[plus]` is never installed. The models are COCO-pretrained class-specific segmenters, and are evaluated class-agnostically. |
+
 No Ultralytics / YOLO code or weights are used anywhere in this repository.
 
 ## Libraries (workstation, CPU-only)

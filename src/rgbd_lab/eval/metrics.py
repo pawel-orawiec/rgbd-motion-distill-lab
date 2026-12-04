@@ -18,8 +18,9 @@ Conventions (fixed before any baseline was run):
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -78,6 +79,38 @@ class FrameEval:
     matches: dict[float, list[tuple[int, int]]]  # thr -> Hungarian pairs
     centroid_err_mm: list[float]  # per GT (NaN if unmatched at 0.5 or undefined centroid)
     centroid_err_vec_mm: list[list[float]] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-safe form (NaN kept as ``NaN``; match thresholds as strings)."""
+        return {
+            "scene": self.scene,
+            "frame": self.frame,
+            "n_gt": self.n_gt,
+            "n_pred": self.n_pred,
+            "gt_regimes": list(self.gt_regimes),
+            "scores": [float(x) for x in self.scores],
+            "iou": np.asarray(self.iou, dtype=np.float64).reshape(self.n_pred, self.n_gt).tolist(),
+            "ignore_ioa": [float(x) for x in self.ignore_ioa],
+            "matches": {str(t): [list(p) for p in m] for t, m in self.matches.items()},
+            "centroid_err_mm": [float(x) for x in self.centroid_err_mm],
+            "centroid_err_vec_mm": [[float(c) for c in v] for v in self.centroid_err_vec_mm],
+        }
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> FrameEval:
+        return cls(
+            scene=d["scene"],
+            frame=d["frame"],
+            n_gt=int(d["n_gt"]),
+            n_pred=int(d["n_pred"]),
+            gt_regimes=list(d["gt_regimes"]),
+            scores=list(d["scores"]),
+            iou=np.asarray(d["iou"], dtype=np.float64).reshape(int(d["n_pred"]), int(d["n_gt"])),
+            ignore_ioa=list(d["ignore_ioa"]),
+            matches={float(t): [(int(a), int(b)) for a, b in m] for t, m in d["matches"].items()},
+            centroid_err_mm=list(d["centroid_err_mm"]),
+            centroid_err_vec_mm=[list(v) for v in d["centroid_err_vec_mm"]],
+        )
 
 
 def evaluate_frame(
