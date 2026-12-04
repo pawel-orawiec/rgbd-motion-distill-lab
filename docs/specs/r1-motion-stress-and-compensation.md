@@ -1,6 +1,6 @@
 # Spec R1 — Conveyor-Motion Stress Benchmark, Compensation Comparison & Edge-Candidate Screening
 
-**Status:** Draft (2026-12-04; work under draft Plan Brief `rgbd-r1` is provisional: code, tests, docs and CPU dry runs only until the owner approves it)  
+**Status:** Approved (Plan Brief `rgbd-r1`, 2026-12-04)  
 **Parent:** [`docs/roadmap.md`](../roadmap.md) Gate `R1`; [`docs/IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md) Section 2 (hypothesis `H1`).  
 **Inputs frozen in R0:** `benchmarks/frozen/rgbd-eval-v1.lock.json`, physics model `src/rgbd_lab/physics/`, evaluator `src/rgbd_lab/eval/`, baselines in `artifacts/r0/`.  
 **Platforms:** `colab_l4_sm89` for every timed run (cap **≤ 80 CCU**); local workstation CPU-only.
@@ -75,3 +75,6 @@ Both compensated modes use the *perturbed* calibration (§2), never the true one
 - 2026-12-04 decision (provisional, draft brief rgbd-r1): The H1 verdict rule is pre-registered in code before any run: in every moving cell, uncompensated p95 > 3.0 mm AND per-row compensated p95 UCB95 < 3.0 mm. It is reported separately against GT and motion-only. Paired mode comparisons use a paired scene-cluster bootstrap on per-instance errors defined in both modes.
 - 2026-12-04 finding (provisional, draft brief rgbd-r1): Edge-candidate licences were verified on canonical pages before any download (`benchmarks/PROVENANCE.md`). EfficientViT-SAM L0/L1 weights and code are Apache-2.0; the weights come from SAM distillation on SA-1B, the same origin as the R0 Teacher. All RF-DETR-Seg sizes are Apache-2.0; PML 1.0 covers only some detection sizes and NAS models, which are not used. Exact revisions and file SHA-256s are pinned at first download.
 - 2026-12-04 decision (provisional, draft brief rgbd-r1): The sweep runner (`benchmarks/colab/r1_stress.py`) appends one JSON line per frame and resumes after a lost session. The report stage is CPU-only and can run locally from the downloaded lines. Beyond the spec's two methods, it also scores the GT-box SAM 2.1 oracle under motion: decode only, about 15 ms per call on the shared embedding, labelled as an oracle ceiling. This separates prompt misalignment from mask degradation.
+- 2026-12-04 decision (owner): The thin/flat regime gap is accepted until the physical-camera tests. No supplementary dataset is added, and `rgbd-eval-v1` stays as frozen. R1–R2 per-regime results cover `isolated` and `cluttered_touching`.
+- 2026-12-04 decision (owner): H1 keeps its 3.0 mm target against GT exactly as written. The motion-only error (moving vs. the same method's static prediction of the same GT instance) is the primary H1 measure, and both verdicts are reported.
+- 2026-12-04 decision (owner): Plan Brief `rgbd-r1` approved (cap 80 CCU). Provisional work done under the draft was re-checked against the approved text, which was unchanged, and it stands.
