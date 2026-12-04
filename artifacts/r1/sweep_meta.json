@@ -1,0 +1,41 @@
+{
+ "provenance": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "247455e68bd2f6aa0629018183b5f9939a727553",
+  "gpu_name": "NVIDIA L4",
+  "compute_capability": [
+   8,
+   9
+  ],
+  "gpu_total_memory_gib": 22.03,
+  "driver": "580.82.07",
+  "platform": "colab_l4_sm89"
+ },
+ "lock_file": "benchmarks/frozen/rgbd-eval-v1.lock.json",
+ "lock_file_sha256": "59cb3e26966272bb95d9f3c45810683ff10f46ab02f530fb7a41153da2d29a06",
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "split": "test_eval",
+ "stage": "sweep",
+ "stress_lock_file_sha256": "e6facf0cfb7dfa17b1b1bc1b4b2c21f56b79cd3e08ba18a409fe78280bf827ed",
+ "stress_lock_content_sha256": "443dab06d93bc16a16a094f94c51c49a3f8fdb23a930ddab54ee7582bb1afab8",
+ "cells": [
+  "v000",
+  "v100_t16.7",
+  "v100_t33.3",
+  "v150_t16.7",
+  "v150_t33.3",
+  "v200_t16.7",
+  "v200_t33.3",
+  "v250_t16.7",
+  "v250_t33.3"
+ ],
+ "n_frames": 756,
+ "warmup_frames": 20,
+ "peak_vram_gib": 1.6147,
+ "sweep_file": "r1_sweep.jsonl",
+ "sweep_file_sha256": "ce5b193f5be0047d8584ce235394b3b2b589efd55ef72ed12f45b50729d317ad"
+}

@@ -117,3 +117,33 @@ def test_r1_summary_rejects_mixed_locks(tmp_path: Path) -> None:
     p.write_text(json.dumps(rec))
     with pytest.raises(ValueError, match="mixed lockfiles"):
         build_r1_summary(root / "artifacts" / "r1", root)
+
+
+def test_r1_summary_sampling_section(tmp_path: Path) -> None:
+    root = _setup(tmp_path)
+    blk = {"n": 4, "p50_mm": 0.1, "p95_mm": 0.5, "p95_bootstrap": {"ucb95": 0.7}, "max_mm": 1.0}
+    var = {"f1_at_50": {"overall": {"f1": 0.8}}, "centroid_vs_gt": {"overall": blk}}
+    var["motion_only"] = {"overall": blk}
+    diff = {"p95_diff_mm": {"point": 0.1, "ci95_low": -0.2, "ci95_high": 0.3}, "n_paired": 4}
+    rec = {
+        "split": "val_tune",
+        "n_frames": 2,
+        "provenance": PROV,
+        "cells": {
+            "v150_t16.7": {
+                "variants": {"per_row_bilinear": var, "per_row_nearest": var},
+                "nearest_minus_bilinear": {"motion": diff, "gt": diff},
+            }
+        },
+    }
+    _write(root / "artifacts" / "r1", "sampling_check_val.json", rec)
+    s = build_r1_summary(root / "artifacts" / "r1", root)
+    samp = s["sampling_check_val"]
+    assert samp["cells"]["v150_t16.7"]["n_paired"] == 4
+    assert (
+        samp["cells"]["v150_t16.7"]["variants"]["per_row_nearest"]["motion_only"]["p95_ucb95_mm"]
+        == 0.7
+    )
+    assert "artifacts/r1/sampling_check_val.json" in {src["file"] for src in s["sources"]}
+    md = render_r1_markdown(s)
+    assert "Warp-sampling check on `val_tune`" in md and "0.10 [-0.20, 0.30]" in md

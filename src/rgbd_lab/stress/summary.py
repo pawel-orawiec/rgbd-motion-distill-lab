@@ -98,6 +98,66 @@ def _method_block(rec: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _sampling_block(rec: dict[str, Any]) -> dict[str, Any]:
+    """Warp-sampling sensitivity check (``val_tune``; selects nothing)."""
+    cells: dict[str, Any] = {}
+    for cell, c in rec["cells"].items():
+        cells[cell] = {
+            "variants": {
+                v: {
+                    "f1_at_50": x["f1_at_50"]["overall"]["f1"],
+                    "centroid_vs_gt": _centroid(x["centroid_vs_gt"]["overall"]),
+                    "motion_only": _centroid(x["motion_only"]["overall"]),
+                }
+                for v, x in c["variants"].items()
+            },
+            "nearest_minus_bilinear_p95_mm": {
+                ref: c["nearest_minus_bilinear"][ref]["p95_diff_mm"] for ref in ("motion", "gt")
+            },
+            "n_paired": c["nearest_minus_bilinear"]["motion"]["n_paired"],
+        }
+    return {
+        "split": rec["split"],
+        "n_frames": rec["n_frames"],
+        "platform": rec["provenance"]["platform"],
+        "cells": cells,
+    }
+
+
+def _sampling_lines(s: dict[str, Any]) -> list[str]:
+    lines = [
+        f"## Warp-sampling check on `{s['split']}` ({s['n_frames']} frames, `{s['platform']}`)",
+        "",
+        "Depth-prompted SAM 2.1; only the compensation unwarp's resampling differs. "
+        "Selects nothing.",
+        "",
+        "| Cell | Variant | F1@0.5 | vs GT p95 mm | motion-only p95 (UCB95) mm |",
+        "|---|---|---|---|---|",
+    ]
+    for cell, c in s["cells"].items():
+        for v, x in c["variants"].items():
+            mo = x["motion_only"]
+            lines.append(
+                f"| {cell} | `{v}` | {_f(x['f1_at_50'], 3)} | {_f(x['centroid_vs_gt']['p95_mm'])} "
+                f"| {_f(mo['p95_mm'])} ({_f(mo['p95_ucb95_mm'])}) |"
+            )
+    lines += [
+        "",
+        "Paired scene-cluster bootstrap, `nearest − bilinear` p95 (mm, [95% CI]):",
+        "",
+        "| Cell | motion-only | vs GT | n paired |",
+        "|---|---|---|---|",
+    ]
+    for cell, c in s["cells"].items():
+        d = c["nearest_minus_bilinear_p95_mm"]
+        mo, gt = d["motion"], d["gt"]
+        lines.append(
+            f"| {cell} | {_f(mo['point'])} [{_f(mo['ci95_low'])}, {_f(mo['ci95_high'])}] "
+            f"| {_f(gt['point'])} [{_f(gt['ci95_low'])}, {_f(gt['ci95_high'])}] | {c['n_paired']} |"
+        )
+    return [*lines, ""]
+
+
 def build_r1_summary(art_dir: Path, repo_root: Path) -> dict[str, Any]:
     timing_path = art_dir / "stress_timing.json"
     tuning_name = "edge_tuning_val.json"
@@ -141,6 +201,11 @@ def build_r1_summary(art_dir: Path, repo_root: Path) -> dict[str, Any]:
             }
         )
         edge_rows.append(blk)
+    sampling = None
+    sampling_path = art_dir / "sampling_check_val.json"
+    if sampling_path.exists():
+        sampling = _sampling_block(json.loads(sampling_path.read_text()))
+        sources.append({"file": rel(sampling_path), "sha256": sha256_file(sampling_path)})
     return {
         "schema": "rgbd-r1-summary/v1",
         "split": "test_eval",
@@ -151,6 +216,7 @@ def build_r1_summary(art_dir: Path, repo_root: Path) -> dict[str, Any]:
         "platform": stress[order[0]][1]["provenance_sweep"]["platform"] if order else None,
         "timing": timing,
         "edge_candidates": edge_rows,
+        "sampling_check_val": sampling,
     }
 
 
@@ -298,6 +364,8 @@ def render_r1_markdown(summary: dict[str, Any]) -> str:
                     )
                 lines.append(f"| `{e['candidate']}` | {cell} | {vals[0]} | {vals[1]} |")
         lines.append("")
+    if summary.get("sampling_check_val"):
+        lines += _sampling_lines(summary["sampling_check_val"])
     lines += ["Sources:", ""]
     lines += [f"- `{s['file']}` (sha256 `{s['sha256'][:16]}…`)" for s in summary["sources"]]
     return "\n".join(lines) + "\n"

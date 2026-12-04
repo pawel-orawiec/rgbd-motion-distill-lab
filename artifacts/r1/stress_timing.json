@@ -1,0 +1,77 @@
+{
+ "provenance_sweep": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "247455e68bd2f6aa0629018183b5f9939a727553",
+  "gpu_name": "NVIDIA L4",
+  "compute_capability": [
+   8,
+   9
+  ],
+  "gpu_total_memory_gib": 22.03,
+  "driver": "580.82.07",
+  "platform": "colab_l4_sm89"
+ },
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "stress_lock_content_sha256": "443dab06d93bc16a16a094f94c51c49a3f8fdb23a930ddab54ee7582bb1afab8",
+ "sweep_file_sha256": "ce5b193f5be0047d8584ce235394b3b2b589efd55ef72ed12f45b50729d317ad",
+ "split": "test_eval",
+ "platform": "colab_l4_sm89",
+ "warmup_frames": 20,
+ "peak_vram_gib": 1.6147,
+ "unwarp_per_row": {
+  "n_timed": 6048,
+  "n_warmup": 20,
+  "rule1_compliant": true,
+  "mean_ms": 10.93562897635866,
+  "p50_ms": 16.065649499978463,
+  "p95_ms": 16.983697299912137,
+  "p99_ms": 19.460601980044885,
+  "max_ms": 24.105294000037247,
+  "miss_rate_33ms": 0.0,
+  "miss_rate_10ms": 0.5428240740740741,
+  "peak_vram_gib": null
+ },
+ "unwarp_frame": {
+  "n_timed": 6048,
+  "n_warmup": 20,
+  "rule1_compliant": true,
+  "mean_ms": 3.3866432547914735,
+  "p50_ms": 3.367264000189607,
+  "p95_ms": 3.5532830499960255,
+  "p99_ms": 4.003926499963199,
+  "max_ms": 4.869264000262774,
+  "miss_rate_33ms": 0.0,
+  "miss_rate_10ms": 0.0,
+  "peak_vram_gib": null
+ },
+ "sam2_encoder": {
+  "n_timed": 24192,
+  "n_warmup": 20,
+  "rule1_compliant": true,
+  "mean_ms": 86.19117183738372,
+  "p50_ms": 85.88443700000425,
+  "p95_ms": 89.16486265003414,
+  "p99_ms": 89.72877764997065,
+  "max_ms": 93.08257399993636,
+  "miss_rate_33ms": 1.0,
+  "miss_rate_10ms": 1.0,
+  "peak_vram_gib": null
+ },
+ "sam2_decode_depth_prompts": {
+  "n_timed": 24192,
+  "n_warmup": 20,
+  "rule1_compliant": true,
+  "mean_ms": 16.936751622024545,
+  "p50_ms": 14.913224499991884,
+  "p95_ms": 26.935270299941294,
+  "p99_ms": 29.61206609004421,
+  "max_ms": 191.36548699998457,
+  "miss_rate_33ms": 4.1335978835978834e-05,
+  "miss_rate_10ms": 1.0,
+  "peak_vram_gib": null
+ }
+}

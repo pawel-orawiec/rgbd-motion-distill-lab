@@ -1,0 +1,197 @@
+{
+ "split": "val_tune",
+ "objective": "overall F1@0.5; ties -> lower",
+ "rfdetr_seg_nano": {
+  "model": {
+   "family": "RF-DETR-Seg",
+   "licence": "Apache-2.0 (weights and code)",
+   "class": "RFDETRSegNano",
+   "weights_url": "https://repo.roboflow.com/rfdetr/rf-detr-seg-n-ft.pth",
+   "weights_md5": "9995497791d0ff1664a1d9ddee9cfd20",
+   "weights_sha256": "a44613a4ecd6b5ba61a62002c600b0b6cb7a9da2936a45317ec4b62c635fb99b",
+   "code_commit": "76ec898742bd56e9eee656800fdf2c6f7791d73e",
+   "rfdetr_version": null,
+   "output": "COCO-pretrained classes ignored (class-agnostic masks + confidence)",
+   "inference_path": "model.inference(compile=True, batch_size=1, dtype=float32), backend default (cudagraph on CUDA)",
+   "precision": "fp32 (TF32 matmul on CUDA)"
+  },
+  "grid": [
+   {
+    "threshold": 0.05,
+    "f1_at_50": 0.18013779196773652,
+    "centroid_p95_mm": 3.343982271983842
+   },
+   {
+    "threshold": 0.1,
+    "f1_at_50": 0.4087090285173352,
+    "centroid_p95_mm": 3.407056262724393
+   },
+   {
+    "threshold": 0.15,
+    "f1_at_50": 0.49269311064718163,
+    "centroid_p95_mm": 3.4376530452640286
+   },
+   {
+    "threshold": 0.2,
+    "f1_at_50": 0.48554630083292505,
+    "centroid_p95_mm": 3.5376843448464457
+   },
+   {
+    "threshold": 0.25,
+    "f1_at_50": 0.42238892094633584,
+    "centroid_p95_mm": 3.657364821014758
+   },
+   {
+    "threshold": 0.3,
+    "f1_at_50": 0.3563330093942339,
+    "centroid_p95_mm": 3.524111097368735
+   },
+   {
+    "threshold": 0.35,
+    "f1_at_50": 0.2861169837914024,
+    "centroid_p95_mm": 3.8892220706372624
+   },
+   {
+    "threshold": 0.4,
+    "f1_at_50": 0.21711270260082924,
+    "centroid_p95_mm": 3.9164246360754857
+   },
+   {
+    "threshold": 0.45,
+    "f1_at_50": 0.17200938232994528,
+    "centroid_p95_mm": 3.955815467972949
+   },
+   {
+    "threshold": 0.5,
+    "f1_at_50": 0.1317171717171717,
+    "centroid_p95_mm": 3.9053112174135243
+   },
+   {
+    "threshold": 0.55,
+    "f1_at_50": 0.10928512736236648,
+    "centroid_p95_mm": 3.925586510409508
+   },
+   {
+    "threshold": 0.6,
+    "f1_at_50": 0.08633696563285834,
+    "centroid_p95_mm": 3.9487848390383693
+   },
+   {
+    "threshold": 0.65,
+    "f1_at_50": 0.06446140797285835,
+    "centroid_p95_mm": 3.91862701182085
+   },
+   {
+    "threshold": 0.7,
+    "f1_at_50": 0.04800685812258894,
+    "centroid_p95_mm": 4.094171258087931
+   }
+  ],
+  "chosen_threshold": 0.15
+ },
+ "rfdetr_seg_small": {
+  "model": {
+   "family": "RF-DETR-Seg",
+   "licence": "Apache-2.0 (weights and code)",
+   "class": "RFDETRSegSmall",
+   "weights_url": "https://repo.roboflow.com/rfdetr/rf-detr-seg-s-ft.pth",
+   "weights_md5": "0a2a3006381d0c42853907e700eadd08",
+   "weights_sha256": "6de3da31b2572cac214a1c76cce4a92a13966d56390ac2b3a3de9a8dc2b2bca3",
+   "code_commit": "76ec898742bd56e9eee656800fdf2c6f7791d73e",
+   "rfdetr_version": null,
+   "output": "COCO-pretrained classes ignored (class-agnostic masks + confidence)",
+   "inference_path": "model.inference(compile=True, batch_size=1, dtype=float32), backend default (cudagraph on CUDA)",
+   "precision": "fp32 (TF32 matmul on CUDA)"
+  },
+  "grid": [
+   {
+    "threshold": 0.05,
+    "f1_at_50": 0.18328464925665955,
+    "centroid_p95_mm": 3.153927742020948
+   },
+   {
+    "threshold": 0.1,
+    "f1_at_50": 0.4119877675840979,
+    "centroid_p95_mm": 3.1903957403087775
+   },
+   {
+    "threshold": 0.15,
+    "f1_at_50": 0.4733937721718565,
+    "centroid_p95_mm": 3.461412732763303
+   },
+   {
+    "threshold": 0.2,
+    "f1_at_50": 0.43621399176954734,
+    "centroid_p95_mm": 3.7566652352042107
+   },
+   {
+    "threshold": 0.25,
+    "f1_at_50": 0.3836685679975983,
+    "centroid_p95_mm": 3.790728839151244
+   },
+   {
+    "threshold": 0.3,
+    "f1_at_50": 0.31989247311827956,
+    "centroid_p95_mm": 3.6828913897297104
+   },
+   {
+    "threshold": 0.35,
+    "f1_at_50": 0.26011560693641617,
+    "centroid_p95_mm": 3.7087515889885734
+   },
+   {
+    "threshold": 0.4,
+    "f1_at_50": 0.20904599011782593,
+    "centroid_p95_mm": 4.088098997338442
+   },
+   {
+    "threshold": 0.45,
+    "f1_at_50": 0.15091342335186655,
+    "centroid_p95_mm": 3.8980395829904895
+   },
+   {
+    "threshold": 0.5,
+    "f1_at_50": 0.11869918699186992,
+    "centroid_p95_mm": 3.7646508429068195
+   },
+   {
+    "threshold": 0.55,
+    "f1_at_50": 0.09219269102990033,
+    "centroid_p95_mm": 3.887728244733479
+   },
+   {
+    "threshold": 0.6,
+    "f1_at_50": 0.06692079627276577,
+    "centroid_p95_mm": 3.8052375386773636
+   },
+   {
+    "threshold": 0.65,
+    "f1_at_50": 0.05303678357570573,
+    "centroid_p95_mm": 3.7806220583120327
+   },
+   {
+    "threshold": 0.7,
+    "f1_at_50": 0.041379310344827586,
+    "centroid_p95_mm": 3.9186622595045213
+   }
+  ],
+  "chosen_threshold": 0.15
+ },
+ "provenance": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "247455e68bd2f6aa0629018183b5f9939a727553",
+  "gpu_name": "NVIDIA L4",
+  "compute_capability": [
+   8,
+   9
+  ],
+  "gpu_total_memory_gib": 22.03,
+  "driver": "580.82.07",
+  "platform": "colab_l4_sm89"
+ },
+ "n_frames": 324
+}
