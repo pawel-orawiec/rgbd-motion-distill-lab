@@ -2,7 +2,7 @@
 
 Offline **3D RGB-D Perception Distillation, Global-Shutter Depth vs. Rolling-Shutter RGB Stress Testing, and Edge-Ready Quantization Lab** running 100% on cloud GPUs (**Google Colab A100** and **L4**, zero local GPU contention).
 
-**Status:** Initialized (ready for Gate `R0`). See [`docs/roadmap.md`](docs/roadmap.md), [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md), and [`docs/specs/r0-dataset-physics-and-baselines.md`](docs/specs/r0-dataset-physics-and-baselines.md).
+**Status:** Gate `R0` complete (2026-12-04): frozen T-LESS benchmark, tested motion physics, static baselines in [`artifacts/r0/`](artifacts/r0/README.md). See [`docs/roadmap.md`](docs/roadmap.md), [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md), and [`docs/specs/r0-dataset-physics-and-baselines.md`](docs/specs/r0-dataset-physics-and-baselines.md).
 
 ## Motivation
 

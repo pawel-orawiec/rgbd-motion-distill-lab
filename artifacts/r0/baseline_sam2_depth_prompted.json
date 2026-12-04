@@ -1,0 +1,259 @@
+{
+ "provenance": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "1558a196aa8c9b42b46837a8b2a616ad70281e71",
+  "gpu_name": "NVIDIA A100-SXM4-40GB",
+  "compute_capability": [
+   8,
+   0
+  ],
+  "gpu_total_memory_gib": 39.49,
+  "driver": "580.82.07",
+  "platform": "colab_a100_sm80"
+ },
+ "lock_file": "benchmarks/frozen/rgbd-eval-v1.lock.json",
+ "lock_file_sha256": "59cb3e26966272bb95d9f3c45810683ff10f46ab02f530fb7a41153da2d29a06",
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "split": "test_eval",
+ "method": "sam2_depth_prompted",
+ "uses_gt_at_inference": false,
+ "teacher": {
+  "model": "SAM 2.1 Hiera-Large",
+  "licence": "Apache-2.0",
+  "hf_repo": "facebook/sam2.1-hiera-large",
+  "hf_revision": "665f8e2ad61cf5f53d65644ff27c8ee525124610",
+  "checkpoint": "sam2.1_hiera_large.pt",
+  "checkpoint_sha256": "2647878d5dfa5098f2f8649825738a9345572bae2d4350a2468587ece47dd318",
+  "code_repo": "https://github.com/facebookresearch/sam2",
+  "code_commit": "2b90b9f5ceec907a1c18123530e92e794ad901a4",
+  "sam2_module_path": "/usr/local/lib/python3.13/dist-packages/sam2",
+  "config": "configs/sam2.1/sam2.1_hiera_l.yaml",
+  "precision": "bfloat16 autocast (official SAM 2 image-predictor setting), TF32 matmul"
+ },
+ "config": {
+  "depth_baseline_config": {
+   "ransac_hypotheses": 256,
+   "ransac_points": 4096,
+   "ransac_inlier_mm": 4.0,
+   "seed": 0,
+   "height_min_mm": 6.0,
+   "edge_jump_mm": 10.0,
+   "erode_px": 4,
+   "min_core_px": 300,
+   "grow_iters": 8,
+   "max_cc_iters": 4096,
+   "score_area_px": 2000.0,
+   "merge_enclosed": true,
+   "ring_px": 3,
+   "enclosed_floor_frac": 0.05,
+   "enclosed_host_frac": 0.3
+  }
+ },
+ "timing_scope": "depth baseline components -> box + centre-point prompts -> SAM 2.1 single-mask decode (sum of synchronized segments: depth baseline + image encoder + prompt decode)",
+ "latency": {
+  "n_timed": 756,
+  "n_warmup": 20,
+  "rule1_compliant": true,
+  "mean_ms": 95.96776001586554,
+  "p50_ms": 93.6152680003488,
+  "p95_ms": 112.16698075031672,
+  "p99_ms": 123.69886075007345,
+  "max_ms": 141.1013910001202,
+  "miss_rate_33ms": 1.0,
+  "miss_rate_10ms": 1.0,
+  "peak_vram_gib": 1.6143
+ },
+ "metrics": {
+  "n_frames": 756,
+  "n_scenes": 7,
+  "f1_at_50": {
+   "overall": {
+    "tp": 3584,
+    "fp": 1290,
+    "fn": 1168,
+    "precision": 0.7353303241690603,
+    "recall": 0.7542087542087542,
+    "f1": 0.7446499065032205,
+    "f1_scene_bootstrap": {
+     "ci95_low": 0.5183953440033258,
+     "ci95_high": 0.8932872552099697
+    }
+   },
+   "isolated": {
+    "tp": 1277,
+    "fp": 193,
+    "fn": 29,
+    "precision": 0.8687074829931973,
+    "recall": 0.9777947932618682,
+    "f1": 0.920028818443804,
+    "f1_scene_bootstrap": {
+     "ci95_low": 0.8869980636586807,
+     "ci95_high": 0.9742469922761076
+    }
+   },
+   "cluttered_touching": {
+    "tp": 2307,
+    "fp": 801,
+    "fn": 1138,
+    "precision": 0.7422779922779923,
+    "recall": 0.66966618287373,
+    "f1": 0.704104990080879,
+    "f1_scene_bootstrap": {
+     "ci95_low": 0.49576031656302993,
+     "ci95_high": 0.8697912191944666
+    }
+   },
+   "thin_or_low_height": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "f1_scene_bootstrap": {
+     "ci95_low": 0.0,
+     "ci95_high": 0.0
+    }
+   },
+   "background_fp": 296
+  },
+  "f1_at_75": {
+   "overall": {
+    "tp": 2686,
+    "fp": 2188,
+    "fn": 2066,
+    "precision": 0.5510874025441116,
+    "recall": 0.5652356902356902,
+    "f1": 0.558071888634947,
+    "f1_scene_bootstrap": {
+     "ci95_low": 0.38079604891675833,
+     "ci95_high": 0.7181199434955695
+    }
+   },
+   "isolated": {
+    "tp": 1040,
+    "fp": 430,
+    "fn": 266,
+    "precision": 0.7074829931972789,
+    "recall": 0.7963246554364471,
+    "f1": 0.7492795389048992,
+    "f1_scene_bootstrap": {
+     "ci95_low": 0.6502605674580196,
+     "ci95_high": 0.9232324555272079
+    }
+   },
+   "cluttered_touching": {
+    "tp": 1646,
+    "fp": 1462,
+    "fn": 1799,
+    "precision": 0.5296010296010296,
+    "recall": 0.47779390420899853,
+    "f1": 0.502365328857012,
+    "f1_scene_bootstrap": {
+     "ci95_low": 0.34038524616073684,
+     "ci95_high": 0.665406427221172
+    }
+   },
+   "thin_or_low_height": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "f1_scene_bootstrap": {
+     "ci95_low": 0.0,
+     "ci95_high": 0.0
+    }
+   },
+   "background_fp": 296
+  },
+  "map_50_95": 0.4850619034918113,
+  "ap_50": 0.7313338785450847,
+  "ap_75": 0.5087858598795598,
+  "mean_matched_iou": {
+   "overall": 0.8306271981500102,
+   "isolated": 0.8463719305920011,
+   "cluttered_touching": 0.8219119734736243,
+   "thin_or_low_height": null
+  },
+  "centroid_3d": {
+   "overall": {
+    "n": 3584,
+    "p50_mm": 1.7622379543452997,
+    "p95_mm": 25.02299574102862,
+    "p95_bootstrap": {
+     "point": 25.02299574102862,
+     "ci95_low": 18.322841846317402,
+     "ci95_high": 30.58193446538819,
+     "ucb95": 29.378595214243894,
+     "n_clusters": 7,
+     "n_boot": 2000,
+     "seed": 0
+    },
+    "p99_mm": 34.74380854626288,
+    "max_mm": 52.020784091959655,
+    "mean_mm": 5.260543824866265,
+    "frac_le_3mm": 0.6782924107142857
+   },
+   "isolated": {
+    "n": 1277,
+    "p50_mm": 1.7250159931523923,
+    "p95_mm": 13.133318721467951,
+    "p95_bootstrap": {
+     "point": 13.133318721467951,
+     "ci95_low": 6.5407738242219375,
+     "ci95_high": 20.919378100879882,
+     "ucb95": 20.685420453086813,
+     "n_clusters": 6,
+     "n_boot": 2000,
+     "seed": 0
+    },
+    "p99_mm": 22.82493733824785,
+    "max_mm": 28.65116197565392,
+    "mean_mm": 3.5523235131111175,
+    "frac_le_3mm": 0.7267032106499608
+   },
+   "cluttered_touching": {
+    "n": 2307,
+    "p50_mm": 1.783101051780591,
+    "p95_mm": 27.41316149744721,
+    "p95_bootstrap": {
+     "point": 27.41316149744721,
+     "ci95_low": 20.661481903384008,
+     "ci95_high": 33.21298849436332,
+     "ucb95": 32.415812112908846,
+     "n_clusters": 7,
+     "n_boot": 2000,
+     "seed": 0
+    },
+    "p99_mm": 38.38984708375934,
+    "max_mm": 52.020784091959655,
+    "mean_mm": 6.206099671468485,
+    "frac_le_3mm": 0.6514954486345904
+   },
+   "thin_or_low_height": {
+    "n": 0
+   }
+  },
+  "centroid_undefined_matches": 0,
+  "n_gt": {
+   "isolated": 1306,
+   "cluttered_touching": 3445,
+   "thin_or_low_height": 1,
+   "overall": 4752
+  },
+  "n_pred": 4874
+ },
+ "n_frames_evaluated": 756,
+ "segment_latency_ms": {
+  "depth_baseline_p50": 17.99629099991762,
+  "image_encoder_p50": 47.35273300002518,
+  "decode_depth_prompts_p50": 27.086731000053987,
+  "decode_gt_boxes_p50": 15.320491500006028
+ }
+}

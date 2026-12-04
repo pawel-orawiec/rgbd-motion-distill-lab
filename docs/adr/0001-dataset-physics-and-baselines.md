@@ -142,10 +142,23 @@ discontinuities drop out with a configurable probability.
   - *GT-box oracle ceiling:* uses test labels as input and is reported only as an upper bound,
     never as a baseline.
 
-  All variants use bf16 autocast on `colab_l4_sm89`.
+  All variants use bf16 autocast. They were measured on `colab_a100_sm80`, because L4
+  capacity was unavailable during the gate.
 
 Results, Rule-1 latency and peak VRAM are in [`artifacts/r0/README.md`](../../artifacts/r0/README.md)
 and the generated table [`artifacts/summary/r0_baselines.md`](../../artifacts/summary/r0_baselines.md).
+
+**Results** (`test_eval`, 756 frames, F1@0.5 / centroid p95 mm):
+
+| Method | F1@0.5 | Centroid p95 |
+|---|---|---|
+| Depth-geometric | 0.717 | 23.7 |
+| SAM 2.1 automatic masks + depth filter | 0.878 | 7.7 |
+| SAM 2.1 depth-prompted | 0.745 | 25.0 |
+| GT-box oracle ceiling | 0.994 | 3.97 |
+
+The full generated table, with bootstrap intervals and Rule-1 latency, is in
+[`artifacts/summary/r0_baselines.md`](../../artifacts/summary/r0_baselines.md).
 
 ## Consequences
 
@@ -153,3 +166,8 @@ and the generated table [`artifacts/summary/r0_baselines.md`](../../artifacts/su
   the global-shutter reference. Motion seeds are fixed per frame.
 - The depth-geometric baseline is motion-immune by construction, because it only reads
   global-shutter depth. RGB-based methods carry the motion penalty, which is the effect R1 measures.
+- Even with oracle prompts, centroid p95 against GT is about 4 mm on static frames, and the GT
+  centroids carry about 1–4 mm of depth bias. R1 therefore measures motion-induced centroid
+  error against each method's own static prediction as well as against GT.
+- The `thin_or_low_height` regime is empty on T-LESS. Covering it needs a second, permissively
+  licensed source (an owner decision); it is not added silently.

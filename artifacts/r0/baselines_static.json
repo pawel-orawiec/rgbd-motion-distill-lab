@@ -1,0 +1,445 @@
+{
+ "schema": "rgbd-r0-baselines/v1",
+ "split": "test_eval",
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "sources": [
+  {
+   "method": "depth_geometric",
+   "file": "artifacts/r0/baseline_depth_geometric.json",
+   "sha256": "e2877ceac4480f108a9cf508a71f78881b1c2f40dbf856a0964e826b6c939324"
+  },
+  {
+   "method": "sam2_amg_depth_filter",
+   "file": "artifacts/r0/baseline_sam2_amg_depth_filter.json",
+   "sha256": "d16e3a0d81c8ff71bf1fd75f4b7b9e5859e0a4647dc6abfac05bb8ac0c715430"
+  },
+  {
+   "method": "sam2_depth_prompted",
+   "file": "artifacts/r0/baseline_sam2_depth_prompted.json",
+   "sha256": "becafc5fa9713d8a91dce8ff2d32e4f6161c5536089d4cbe64c977ea530fe633"
+  },
+  {
+   "method": "oracle_sam2_gt_box_prompted",
+   "file": "artifacts/r0/baseline_oracle_sam2_gt_box_prompted.json",
+   "sha256": "f29e85f159cbe8ad5b3e73493730c8559e9ada5c3a013f2f058afefb94003123"
+  }
+ ],
+ "methods": [
+  {
+   "method": "depth_geometric",
+   "uses_gt_at_inference": false,
+   "platform": "colab_a100_sm80",
+   "gpu_name": "NVIDIA A100-SXM4-40GB",
+   "git_commit": "1558a196aa8c9b42b46837a8b2a616ad70281e71",
+   "n_frames": 756,
+   "n_scenes": 7,
+   "map_50_95": 0.29832296143749415,
+   "ap_50": 0.6240166809332867,
+   "background_fp_at_50": 247,
+   "groups": {
+    "overall": {
+     "n_gt": 4752,
+     "f1_at_50": 0.7170909090909091,
+     "precision_at_50": 0.708187974553663,
+     "recall_at_50": 0.7262205387205387,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.47820002153084296,
+      "ci95_high": 0.8810538763317726
+     },
+     "f1_at_75": 0.4716883116883117,
+     "mean_matched_iou": 0.7646786477269273,
+     "centroid_n": 3451,
+     "centroid_p50_mm": 2.4206525387808107,
+     "centroid_p95_mm": 23.73955292306575,
+     "centroid_p95_ucb95_mm": 27.61879328388811,
+     "centroid_p99_mm": 32.610521307706875,
+     "centroid_max_mm": 44.05099059971633,
+     "centroid_frac_le_3mm": 0.6033033903216459
+    },
+    "isolated": {
+     "n_gt": 1306,
+     "f1_at_50": 0.904178674351585,
+     "precision_at_50": 0.8537414965986394,
+     "recall_at_50": 0.9609494640122511,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.8551277163553184,
+      "ci95_high": 0.9765857811834824
+     },
+     "f1_at_75": 0.5979827089337176,
+     "mean_matched_iou": 0.7660055721171678,
+     "centroid_n": 1255,
+     "centroid_p50_mm": 2.402605423106429,
+     "centroid_p95_mm": 12.996925207489022,
+     "centroid_p95_ucb95_mm": 20.701480068505063,
+     "centroid_p99_mm": 23.132014653823983,
+     "centroid_max_mm": 26.84383386851643,
+     "centroid_frac_le_3mm": 0.6350597609561753
+    },
+    "cluttered_touching": {
+     "n_gt": 3445,
+     "f1_at_50": 0.6653537342826844,
+     "precision_at_50": 0.6958174904942965,
+     "recall_at_50": 0.6374455732946299,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.43771877433960066,
+      "ci95_high": 0.8546858546858547
+     },
+     "f1_at_75": 0.43629753067717014,
+     "mean_matched_iou": 0.76392031889735,
+     "centroid_n": 2196,
+     "centroid_p50_mm": 2.4438208568431774,
+     "centroid_p95_mm": 26.135065131265147,
+     "centroid_p95_ucb95_mm": 29.494118304606115,
+     "centroid_p99_mm": 34.811998820225085,
+     "centroid_max_mm": 44.05099059971633,
+     "centroid_frac_le_3mm": 0.5851548269581056
+    },
+    "thin_or_low_height": {
+     "n_gt": 1,
+     "f1_at_50": 0.0,
+     "precision_at_50": 0.0,
+     "recall_at_50": 0.0,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "f1_at_75": 0.0,
+     "mean_matched_iou": null,
+     "centroid_n": 0,
+     "centroid_p50_mm": null,
+     "centroid_p95_mm": null,
+     "centroid_p95_ucb95_mm": null,
+     "centroid_p99_mm": null,
+     "centroid_max_mm": null,
+     "centroid_frac_le_3mm": null
+    }
+   },
+   "latency": {
+    "n_timed": 756,
+    "n_warmup": 20,
+    "rule1_compliant": true,
+    "mean_ms": 18.95438999074594,
+    "p50_ms": 17.422685000042293,
+    "p95_ms": 31.738663250052923,
+    "p99_ms": 41.35045175002018,
+    "max_ms": 52.13926500005073,
+    "miss_rate_33ms": 0.03968253968253968,
+    "miss_rate_10ms": 1.0,
+    "peak_vram_gib": 0.1342
+   },
+   "timing_scope": "host depth array -> H2D copy -> plane, height map, components, regrowth; masks stay on GPU (D2H and evaluation excluded)"
+  },
+  {
+   "method": "sam2_amg_depth_filter",
+   "uses_gt_at_inference": false,
+   "platform": "colab_a100_sm80",
+   "gpu_name": "NVIDIA A100-SXM4-40GB",
+   "git_commit": "1558a196aa8c9b42b46837a8b2a616ad70281e71",
+   "n_frames": 756,
+   "n_scenes": 7,
+   "map_50_95": 0.6980438671054806,
+   "ap_50": 0.8841870098323482,
+   "background_fp_at_50": 225,
+   "groups": {
+    "overall": {
+     "n_gt": 4752,
+     "f1_at_50": 0.8782754869969346,
+     "precision_at_50": 0.8283902257041597,
+     "recall_at_50": 0.9345538720538721,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.7979167700875279,
+      "ci95_high": 0.9513536835292848
+     },
+     "f1_at_75": 0.8165727281716603,
+     "mean_matched_iou": 0.8867496261597788,
+     "centroid_n": 4441,
+     "centroid_p50_mm": 1.3707136330817264,
+     "centroid_p95_mm": 7.6650142704332,
+     "centroid_p95_ucb95_mm": 16.84194025821935,
+     "centroid_p99_mm": 25.499298257232187,
+     "centroid_max_mm": 41.63150293380438,
+     "centroid_frac_le_3mm": 0.8754784958342715
+    },
+    "isolated": {
+     "n_gt": 1306,
+     "f1_at_50": 0.985244040862656,
+     "precision_at_50": 0.9738219895287958,
+     "recall_at_50": 0.996937212863706,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.9699799866577719,
+      "ci95_high": 0.9945770050400838
+     },
+     "f1_at_75": 0.9670828603859251,
+     "mean_matched_iou": 0.8915686782202997,
+     "centroid_n": 1302,
+     "centroid_p50_mm": 1.4132474544186342,
+     "centroid_p95_mm": 3.6437769743156254,
+     "centroid_p95_ucb95_mm": 5.38971526091643,
+     "centroid_p99_mm": 7.537606598744478,
+     "centroid_max_mm": 20.83965833539422,
+     "centroid_frac_le_3mm": 0.9193548387096774
+    },
+    "cluttered_touching": {
+     "n_gt": 3445,
+     "f1_at_50": 0.8666482606294865,
+     "precision_at_50": 0.8262700710713345,
+     "recall_at_50": 0.9111756168359942,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.7437993626160454,
+      "ci95_high": 0.943035193691531
+     },
+     "f1_at_75": 0.7871341800110436,
+     "mean_matched_iou": 0.8847507711795946,
+     "centroid_n": 3139,
+     "centroid_p50_mm": 1.3485725381048588,
+     "centroid_p95_mm": 9.93616628592453,
+     "centroid_p95_ucb95_mm": 23.08953085498112,
+     "centroid_p99_mm": 27.323233217832346,
+     "centroid_max_mm": 41.63150293380438,
+     "centroid_frac_le_3mm": 0.8572793883402358
+    },
+    "thin_or_low_height": {
+     "n_gt": 1,
+     "f1_at_50": 0.0,
+     "precision_at_50": 0.0,
+     "recall_at_50": 0.0,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "f1_at_75": 0.0,
+     "mean_matched_iou": null,
+     "centroid_n": 0,
+     "centroid_p50_mm": null,
+     "centroid_p95_mm": null,
+     "centroid_p95_ucb95_mm": null,
+     "centroid_p99_mm": null,
+     "centroid_max_mm": null,
+     "centroid_frac_le_3mm": null
+    }
+   },
+   "latency": {
+    "n_timed": 756,
+    "n_warmup": 20,
+    "rule1_compliant": true,
+    "mean_ms": 1552.7775036044957,
+    "p50_ms": 1563.6295130000235,
+    "p95_ms": 2325.0636272500174,
+    "p99_ms": 2470.8166671000754,
+    "max_ms": 2576.717568999811,
+    "miss_rate_33ms": 1.0,
+    "miss_rate_10ms": 1.0,
+    "peak_vram_gib": 4.542
+   },
+   "timing_scope": "depth plane + SAM 2.1 automatic mask generation (32x32 grid) + depth filter + mask NMS"
+  },
+  {
+   "method": "sam2_depth_prompted",
+   "uses_gt_at_inference": false,
+   "platform": "colab_a100_sm80",
+   "gpu_name": "NVIDIA A100-SXM4-40GB",
+   "git_commit": "1558a196aa8c9b42b46837a8b2a616ad70281e71",
+   "n_frames": 756,
+   "n_scenes": 7,
+   "map_50_95": 0.4850619034918113,
+   "ap_50": 0.7313338785450847,
+   "background_fp_at_50": 296,
+   "groups": {
+    "overall": {
+     "n_gt": 4752,
+     "f1_at_50": 0.7446499065032205,
+     "precision_at_50": 0.7353303241690603,
+     "recall_at_50": 0.7542087542087542,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.5183953440033258,
+      "ci95_high": 0.8932872552099697
+     },
+     "f1_at_75": 0.558071888634947,
+     "mean_matched_iou": 0.8306271981500102,
+     "centroid_n": 3584,
+     "centroid_p50_mm": 1.7622379543452997,
+     "centroid_p95_mm": 25.02299574102862,
+     "centroid_p95_ucb95_mm": 29.378595214243894,
+     "centroid_p99_mm": 34.74380854626288,
+     "centroid_max_mm": 52.020784091959655,
+     "centroid_frac_le_3mm": 0.6782924107142857
+    },
+    "isolated": {
+     "n_gt": 1306,
+     "f1_at_50": 0.920028818443804,
+     "precision_at_50": 0.8687074829931973,
+     "recall_at_50": 0.9777947932618682,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.8869980636586807,
+      "ci95_high": 0.9742469922761076
+     },
+     "f1_at_75": 0.7492795389048992,
+     "mean_matched_iou": 0.8463719305920011,
+     "centroid_n": 1277,
+     "centroid_p50_mm": 1.7250159931523923,
+     "centroid_p95_mm": 13.133318721467951,
+     "centroid_p95_ucb95_mm": 20.685420453086813,
+     "centroid_p99_mm": 22.82493733824785,
+     "centroid_max_mm": 28.65116197565392,
+     "centroid_frac_le_3mm": 0.7267032106499608
+    },
+    "cluttered_touching": {
+     "n_gt": 3445,
+     "f1_at_50": 0.704104990080879,
+     "precision_at_50": 0.7422779922779923,
+     "recall_at_50": 0.66966618287373,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.49576031656302993,
+      "ci95_high": 0.8697912191944666
+     },
+     "f1_at_75": 0.502365328857012,
+     "mean_matched_iou": 0.8219119734736243,
+     "centroid_n": 2307,
+     "centroid_p50_mm": 1.783101051780591,
+     "centroid_p95_mm": 27.41316149744721,
+     "centroid_p95_ucb95_mm": 32.415812112908846,
+     "centroid_p99_mm": 38.38984708375934,
+     "centroid_max_mm": 52.020784091959655,
+     "centroid_frac_le_3mm": 0.6514954486345904
+    },
+    "thin_or_low_height": {
+     "n_gt": 1,
+     "f1_at_50": 0.0,
+     "precision_at_50": 0.0,
+     "recall_at_50": 0.0,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "f1_at_75": 0.0,
+     "mean_matched_iou": null,
+     "centroid_n": 0,
+     "centroid_p50_mm": null,
+     "centroid_p95_mm": null,
+     "centroid_p95_ucb95_mm": null,
+     "centroid_p99_mm": null,
+     "centroid_max_mm": null,
+     "centroid_frac_le_3mm": null
+    }
+   },
+   "latency": {
+    "n_timed": 756,
+    "n_warmup": 20,
+    "rule1_compliant": true,
+    "mean_ms": 95.96776001586554,
+    "p50_ms": 93.6152680003488,
+    "p95_ms": 112.16698075031672,
+    "p99_ms": 123.69886075007345,
+    "max_ms": 141.1013910001202,
+    "miss_rate_33ms": 1.0,
+    "miss_rate_10ms": 1.0,
+    "peak_vram_gib": 1.6143
+   },
+   "timing_scope": "depth baseline components -> box + centre-point prompts -> SAM 2.1 single-mask decode (sum of synchronized segments: depth baseline + image encoder + prompt decode)"
+  },
+  {
+   "method": "oracle_sam2_gt_box_prompted",
+   "uses_gt_at_inference": true,
+   "platform": "colab_a100_sm80",
+   "gpu_name": "NVIDIA A100-SXM4-40GB",
+   "git_commit": "1558a196aa8c9b42b46837a8b2a616ad70281e71",
+   "n_frames": 756,
+   "n_scenes": 7,
+   "map_50_95": 0.8041475677835044,
+   "ap_50": 0.9899296582351312,
+   "background_fp_at_50": 0,
+   "groups": {
+    "overall": {
+     "n_gt": 4752,
+     "f1_at_50": 0.9943181818181818,
+     "precision_at_50": 0.9943181818181818,
+     "recall_at_50": 0.9943181818181818,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.982131968641115,
+      "ci95_high": 1.0
+     },
+     "f1_at_75": 0.9631734006734006,
+     "mean_matched_iou": 0.8982867917430752,
+     "centroid_n": 4725,
+     "centroid_p50_mm": 1.3180301787771211,
+     "centroid_p95_mm": 3.967918053587602,
+     "centroid_p95_ucb95_mm": 6.437075328612951,
+     "centroid_p99_mm": 26.414657255390562,
+     "centroid_max_mm": 33.31161257094616,
+     "centroid_frac_le_3mm": 0.9111111111111111
+    },
+    "isolated": {
+     "n_gt": 1306,
+     "f1_at_50": 1.0,
+     "precision_at_50": 1.0,
+     "recall_at_50": 1.0,
+     "f1_at_50_ci95": {
+      "ci95_low": 1.0,
+      "ci95_high": 1.0
+     },
+     "f1_at_75": 0.996937212863706,
+     "mean_matched_iou": 0.8973866064161012,
+     "centroid_n": 1306,
+     "centroid_p50_mm": 1.4036423386716144,
+     "centroid_p95_mm": 3.1882822124608845,
+     "centroid_p95_ucb95_mm": 3.9490128157018733,
+     "centroid_p99_mm": 5.3062793652745786,
+     "centroid_max_mm": 8.996727898436715,
+     "centroid_frac_le_3mm": 0.9387442572741195
+    },
+    "cluttered_touching": {
+     "n_gt": 3445,
+     "f1_at_50": 0.9923088085909156,
+     "precision_at_50": 0.9921648287869994,
+     "recall_at_50": 0.9924528301886792,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.9734972754667216,
+      "ci95_high": 1.0
+     },
+     "f1_at_75": 0.9505151647075896,
+     "mean_matched_iou": 0.8986306472672134,
+     "centroid_n": 3419,
+     "centroid_p50_mm": 1.2795527053856164,
+     "centroid_p95_mm": 4.4923097811307695,
+     "centroid_p95_ucb95_mm": 22.7194115896139,
+     "centroid_p99_mm": 27.33896264042371,
+     "centroid_max_mm": 33.31161257094616,
+     "centroid_frac_le_3mm": 0.9005557180462124
+    },
+    "thin_or_low_height": {
+     "n_gt": 1,
+     "f1_at_50": 0.0,
+     "precision_at_50": 0.0,
+     "recall_at_50": 0.0,
+     "f1_at_50_ci95": {
+      "ci95_low": 0.0,
+      "ci95_high": 0.0
+     },
+     "f1_at_75": 0.0,
+     "mean_matched_iou": null,
+     "centroid_n": 0,
+     "centroid_p50_mm": null,
+     "centroid_p95_mm": null,
+     "centroid_p95_ucb95_mm": null,
+     "centroid_p99_mm": null,
+     "centroid_max_mm": null,
+     "centroid_frac_le_3mm": null
+    }
+   },
+   "latency": {
+    "n_timed": 756,
+    "n_warmup": 20,
+    "rule1_compliant": true,
+    "mean_ms": 63.93504942063853,
+    "p50_ms": 63.508505000072546,
+    "p95_ms": 67.5372857496086,
+    "p99_ms": 69.71272620014588,
+    "max_ms": 79.04946300004667,
+    "miss_rate_33ms": 1.0,
+    "miss_rate_10ms": 1.0,
+    "peak_vram_gib": 1.6143
+   },
+   "timing_scope": "ORACLE CEILING: GT visible boxes as prompts -> SAM 2.1 single-mask decode (image encoder + decode); uses test labels, not a deployable baseline"
+  }
+ ]
+}

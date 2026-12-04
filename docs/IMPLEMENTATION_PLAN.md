@@ -192,3 +192,6 @@ All GPU compute runs on **Google Colab** (`colab --auth=adc --config /tmp/rgbd-m
 ## Decision log
 
 - 2026-12-04 decision: Initialized `rgbd-motion-distill-lab` as a standalone, 100% Google Colab GPU (`colab_a100_sm80` + `colab_l4_sm89`, zero local RTX 3090 usage) offline 3D RGB-D distillation, rolling-shutter/conveyor-motion stress-testing, and edge-ready quantization/ONNX/Triton lab (`R0`–`R4`, Gate `R0` cap 50 CCU, cumulative cap 330 CCU).
+- 2026-12-04 decision: Gate R0 closed. Dataset T-LESS (CC BY 4.0) frozen as `rgbd-eval-v1`; static baselines measured on `colab_a100_sm80` (L4 capacity unavailable); spend ≈ 10–12 CCU. Details and findings in `docs/specs/r0-dataset-physics-and-baselines.md` (decision log) and `docs/adr/0001-dataset-physics-and-baselines.md`.
+- 2026-12-04 finding: H2 (depth baseline degrades on clutter) is supported for clutter: depth-geometric F1@0.5 drops 24 pp from isolated (0.904) to touching (0.665) on `test_eval`. The thin/flat half of H2 cannot be tested on T-LESS (1 thin instance).
+- 2026-12-04 finding: H1's target "compensation restores p95 < 3.0 mm" is at risk independent of motion: the static GT-box oracle already has centroid p95 3.97 mm against GT. R1 will report motion-induced error against each method's static prediction as well as against GT; the H1 threshold itself is not changed.

@@ -78,11 +78,11 @@ Model a top-down active-stereo industrial RGB-D camera over a moving conveyor (r
 
 ## 5. Exit Criteria (Gate R0)
 
-- [ ] `docs/adr/0001-dataset-physics-and-baselines.md` and `benchmarks/PROVENANCE.md` committed with verified permissive licences for dataset and Teacher checkpoint.
-- [ ] `benchmarks/frozen/rgbd-eval-v1.lock.json` committed with verified zero scene leakage.
-- [ ] CPU-only quality gates pass: `CUDA_VISIBLE_DEVICES="" uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest` (including closed-form analytic physics tests).
-- [ ] Clean static `test_eval` baselines (Depth-Geometric + Permissive Teacher Oracle) committed in `artifacts/r0/baselines_static.json` and `artifacts/r0/README.md` (`platform: "colab_l4_sm89"` or `"colab_a100_sm80"`, zero local RTX 3090 usage).
-- [ ] Total `R0` Colab spend logged and **`≤ 50 CCU`**; all Colab sessions started by this project are stopped.
+- [x] `docs/adr/0001-dataset-physics-and-baselines.md` and `benchmarks/PROVENANCE.md` committed with verified permissive licences for dataset and Teacher checkpoint.
+- [x] `benchmarks/frozen/rgbd-eval-v1.lock.json` committed with verified zero scene leakage. (Regime coverage: `thin_or_low_height` missed, see decision log.)
+- [x] CPU-only quality gates pass: `CUDA_VISIBLE_DEVICES="" uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest` (including closed-form analytic physics tests).
+- [x] Clean static `test_eval` baselines (Depth-Geometric + Permissive Teacher Oracle) committed in `artifacts/r0/baselines_static.json` and `artifacts/r0/README.md` (`platform: "colab_l4_sm89"` or `"colab_a100_sm80"`, zero local RTX 3090 usage).
+- [x] Total `R0` Colab spend logged and **`≤ 50 CCU`**; all Colab sessions started by this project are stopped.
 
 ---
 
@@ -111,3 +111,5 @@ Model a top-down active-stereo industrial RGB-D camera over a moving conveyor (r
 - 2026-12-04 deviation: Second GPU attempt (A100 `rgbd-r0-gpu`, assigned 15:40, kernel-foreground run) completed `val_tune` tuning (144 configs × 324 frames, 894 s, commit `ce5621d`) and then crashed in the depth stage on a self-recursion bug in `reset_peak()` that a bulk text replacement had introduced; CPU dry runs skip that CUDA-only branch. Fixed in `1558a19`; depth and Teacher stages re-ran on the same VM, reusing the saved tuning result (tuning code unaffected by the fix).
 - 2026-12-04 deviation: The tuning tie-break as implemented sorts finalists by F1@0.5 rounded to 3 decimals, then by centroid p95, whereas the recorded objective says "within 0.002 F1, lower p95". The documented rule would have chosen `height_min_mm = 10` instead of `6` (val F1 0.8025 vs 0.8026, val centroid p95 8.105 vs 8.124 mm). The implemented choice was kept, because the run was already measuring and the two configs are practically equivalent; noticed before any test result was read.
 - 2026-12-04 decision: Depth baseline chosen on `val_tune`: height ≥ 6 mm, edge jump 10 mm, erosion 4 px, min core 300 px, enclosed-part merge on (val F1@0.5 0.803; best without merge 0.796).
+- 2026-12-04 finding: R0 static `test_eval` results (`colab_a100_sm80`, commit `1558a19`, all Rule-1 compliant, generated table `artifacts/summary/r0_baselines.md`): depth-geometric F1@0.5 0.717 (isolated 0.904, touching 0.665), centroid p50 2.4 / p95 23.7 mm, p99 41 ms; SAM 2.1 AMG + depth filter F1 0.878 (isolated 0.985, touching 0.867), centroid p95 7.7 mm, 1.56 s/frame; SAM 2.1 depth-prompted F1 0.745; GT-box oracle ceiling F1 0.994 but centroid p95 3.97 mm (UCB95 6.4 mm), i.e. the 3.0 mm p95 budget is not met even by near-perfect static masks against these GT centroids.
+- 2026-12-04 finding: R0 Colab spend ≈ 10–12 CCU (≤ 50 cap): CPU runtimes ≈ 0; lost A100 attempt ≈ 3.0 CCU by balance (≤ 4.8 by duration × 9.59/h); successful A100 session 15:40–16:27 ≈ 6.6 CCU by balance (≤ 7.4 by duration). Upper bound for the whole gate, including other projects' concurrent sessions: balance 149.07 → 127.05 = 22.0 CCU. All `rgbd-` sessions stopped (`colab sessions` at 16:27 lists only another project's L4).
