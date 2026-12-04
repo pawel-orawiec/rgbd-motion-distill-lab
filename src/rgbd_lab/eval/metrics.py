@@ -216,7 +216,7 @@ def coco_ap(frames: Sequence[FrameEval], thr: float) -> float:
     return float(vals.mean())
 
 
-def _centroid_stats(
+def centroid_stats(
     errs: NDArray[np.float64], scenes: Sequence[str], seed: int
 ) -> dict[str, object]:
     if errs.size == 0:
@@ -290,7 +290,7 @@ def aggregate(frames: Sequence[FrameEval], *, seed: int = 0) -> dict[str, object
                 undefined += 1
     out["mean_matched_iou"] = {g: float(np.mean(ious[g])) if ious[g] else None for g in groups}
     out["centroid_3d"] = {
-        g: _centroid_stats(np.asarray(errs[g]), err_scenes[g], seed) for g in groups
+        g: centroid_stats(np.asarray(errs[g]), err_scenes[g], seed) for g in groups
     }
     out["centroid_undefined_matches"] = undefined
     n_gt = {g: int(sum(r == g for fe in frames for r in fe.gt_regimes)) for g in REGIMES}

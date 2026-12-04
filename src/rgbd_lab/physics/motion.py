@@ -239,6 +239,7 @@ def synthesize_rolling_shutter(
     *,
     nearest: bool = False,
     iters: int = 6,
+    blur_max_step_px: float = 0.5,
 ) -> Tensor:
     """Render what a rolling-shutter camera records of the moving scene (with exposure blur).
 
@@ -250,7 +251,7 @@ def synthesize_rolling_shutter(
         us, vs = rs_source_coords(depth_mm, cam, params, iters=iters)
         return sample_image(img, us, vs, cam, mode="nearest")
     acc = torch.zeros_like(img)
-    offsets = exposure_offsets(cam, params, depth_mm)
+    offsets = exposure_offsets(cam, params, depth_mm, max_step_px=blur_max_step_px)
     for off in offsets:
         us, vs = rs_source_coords(depth_mm, cam, params, time_offset_s=off, iters=iters)
         acc = acc + sample_image(img, us, vs, cam, mode="bilinear")
