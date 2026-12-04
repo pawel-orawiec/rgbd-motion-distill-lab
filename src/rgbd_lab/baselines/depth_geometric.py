@@ -70,10 +70,11 @@ def fit_support_plane(
     pts = points[valid]
     if pts.shape[0] < 3:
         raise ValueError("not enough valid depth points for a support plane")
-    gen = torch.Generator(device=device).manual_seed(cfg.seed)
+    # Random draws come from a CPU generator so CPU and GPU runs sample identical hypotheses.
+    gen = torch.Generator(device="cpu").manual_seed(cfg.seed)
     n_s = min(cfg.ransac_points, pts.shape[0])
-    sample = pts[torch.randint(0, pts.shape[0], (n_s,), generator=gen, device=device)]
-    tri = sample[torch.randint(0, n_s, (cfg.ransac_hypotheses, 3), generator=gen, device=device)]
+    sample = pts[torch.randint(0, pts.shape[0], (n_s,), generator=gen).to(device)]
+    tri = sample[torch.randint(0, n_s, (cfg.ransac_hypotheses, 3), generator=gen).to(device)]
     normal = torch.linalg.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
     norm = torch.linalg.vector_norm(normal, dim=1, keepdim=True)
     ok = norm[:, 0] > 1e-6
