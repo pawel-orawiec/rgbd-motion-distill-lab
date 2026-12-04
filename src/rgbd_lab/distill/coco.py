@@ -52,8 +52,13 @@ def annotations_for_image(
     masks: Sequence[NDArray[np.bool_]],
     first_ann_id: int,
     scores: Sequence[float] | None = None,
+    crowd: Sequence[bool] | None = None,
 ) -> list[dict[str, Any]]:
-    """One single-category annotation per non-empty mask (empty masks are dropped)."""
+    """One single-category annotation per non-empty mask (empty masks are dropped).
+
+    ``crowd`` marks ignore regions (``iscrowd = 1``): COCO evaluation neither rewards nor
+    penalises detections on them, and RF-DETR's training targets drop them.
+    """
     out: list[dict[str, Any]] = []
     for i, m in enumerate(masks):
         area = int(np.count_nonzero(m))
@@ -66,7 +71,7 @@ def annotations_for_image(
             "segmentation": mask_to_rle(m),
             "area": float(area),
             "bbox": bbox_xywh(m),
-            "iscrowd": 0,
+            "iscrowd": int(bool(crowd[i])) if crowd is not None else 0,
         }
         if scores is not None:
             ann["score"] = float(scores[i])

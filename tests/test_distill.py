@@ -213,8 +213,18 @@ def _tiny_bop(tmp: Path) -> dict[str, Any]:
         m = np.zeros((4, 6), np.uint8)
         m[i, :] = 255
         Image.fromarray(m).save(sd / f"mask_visib/000000_{i:06d}.png")
-    cam = {"0": {"cam_K": [100, 0, 3, 0, 100, 2, 0, 0, 1], "depth_scale": 0.1, "elev": 60}}
-    info = {"0": [{"px_count_visib": 6}, {"px_count_visib": 0}]}
+    cam = {
+        "0": {
+            "cam_K": [100, 0, 3, 0, 100, 2, 0, 0, 1],
+            "depth_scale": 0.1,
+            "elev": 60,
+            "cam_R_w2c": [1, 0, 0, 0, -1, 0, 0, 0, -1],
+            "cam_t_w2c": [0, 0, 500],
+        }
+    }
+    info = {
+        "0": [{"px_count_visib": 6, "visib_fract": 0.05}, {"px_count_visib": 0, "visib_fract": 0}]
+    }
     (sd / "scene_camera.json").write_text(json.dumps(cam))
     (sd / "scene_gt_info.json").write_text(json.dumps(info))
     rec: dict[str, Any] = {
@@ -240,7 +250,8 @@ def test_train_frames_from_bop(tmp_path: Path) -> None:
     assert fr.key == "000001/000000" and fr.cam.fx == 100.0 and fr.cam.width == 6
     assert np.allclose(fr.depth(), 500.0) and fr.rgb().shape == (4, 6, 3)
     (m,) = fr.gt_masks()  # the instance with 0 visible pixels is skipped
-    assert m[0].all() and not m[1:].any()
+    assert m[0].all() and not m[1:].any() and fr.gt_visib_fracts == (0.05,)
+    assert fr.support_plane == (0.0, 0.0, -1.0, 500.0)  # table 500 mm away, normal to camera
     with pytest.raises(ValueError):
         train_frames(lock, tmp_path, split="test_eval")
     (tmp_path / fr.rgb_rel).write_bytes(b"tampered")
