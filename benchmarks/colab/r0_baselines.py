@@ -107,7 +107,7 @@ def sync() -> None:
 
 def reset_peak() -> None:
     if on_cuda():
-        reset_peak()
+        torch.cuda.reset_peak_memory_stats()
 
 
 def peak_gib() -> float | None:

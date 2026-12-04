@@ -10,7 +10,11 @@ print(",".join(str(s) for k in ("val_tune", "test_eval") for s in lock["splits"]
 EOF
 )"
 echo "eval scenes: ${EVAL_SCENES}"
-python3 -u benchmarks/colab/r0_fetch_data.py --scenes "${EVAL_SCENES}"
+if [[ -f /content/out/fetch_log.json ]]; then
+  echo "data already fetched on this VM; skipping download"
+else
+  python3 -u benchmarks/colab/r0_fetch_data.py --scenes "${EVAL_SCENES}"
+fi
 TORCH_BEFORE="$(python3 -c 'import torch; print(torch.__version__)')"
 SAM2_BUILD_CUDA=0 python3 -m pip install -q --no-deps \
   "SAM-2 @ git+https://github.com/facebookresearch/sam2@2b90b9f5ceec907a1c18123530e92e794ad901a4"
