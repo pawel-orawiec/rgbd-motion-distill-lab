@@ -101,10 +101,10 @@ All GPU compute runs on **Google Colab** (`colab --auth=adc --config /tmp/rgbd-m
    - Diagnose exact failure taxonomy (e.g., where unwarped RGB still suffers directional motion blur, where depth proposals merge touching parts, and where thin objects vanish from depth).
 
 **Exit Criteria (`R1`):**
-- [ ] Full speed-sweep and compensation comparison committed in `artifacts/r1/` proving/falsifying `H1` with paired cluster-bootstrap 95% CIs.
-- [ ] Zero-shot edge candidates (`EfficientViT-SAM` / `RF-DETR-Seg` or documented permissive equivalents) benchmarked on clean + moving `test_eval` with Rule-1 `L4` timing.
-- [ ] `docs/adr/0002-motion-stress-and-compensation.md` selects the exact Student architecture(s) and distillation targets for Gate `R2`.
-- [ ] Total `R1` spend `≤ 80 CCU`; project Colab sessions stopped.
+- [x] Full speed-sweep and compensation comparison committed in `artifacts/r1/` proving/falsifying `H1` with paired cluster-bootstrap 95% CIs.
+- [x] Zero-shot edge candidates (`EfficientViT-SAM` / `RF-DETR-Seg` or documented permissive equivalents) benchmarked on clean + moving `test_eval` with Rule-1 `L4` timing.
+- [x] `docs/adr/0002-motion-stress-and-compensation.md` selects the exact Student architecture(s) and distillation targets for Gate `R2`.
+- [x] Total `R1` spend `≤ 80 CCU`; project Colab sessions stopped.
 
 ---
 
@@ -196,3 +196,4 @@ All GPU compute runs on **Google Colab** (`colab --auth=adc --config /tmp/rgbd-m
 - 2026-12-04 finding: H2 (depth baseline degrades on clutter) is supported for clutter: depth-geometric F1@0.5 drops 24 pp from isolated (0.904) to touching (0.665) on `test_eval`. The thin/flat half of H2 cannot be tested on T-LESS (1 thin instance).
 - 2026-12-04 finding: H1's target "compensation restores p95 < 3.0 mm" is at risk independent of motion: the static GT-box oracle already has centroid p95 3.97 mm against GT. R1 will report motion-induced error against each method's static prediction as well as against GT; the H1 threshold itself is not changed.
 - 2026-12-04 decision (owner): The thin/flat regime gap is accepted until the physical-camera tests. H1 is judged primarily on motion-only centroid error, with the 3.0 mm target against GT kept and reported alongside. Gate R1 brief approved (≤ 80 CCU).
+- 2026-12-05 decision: Gate R1 closed on `colab_l4_sm89` (≤ 9.27 CCU). H1 is falsified under its pre-registered rule: compensation restores motion-only p95 UCB95 to ≤ 1.06 mm in every cell, but uncompensated motion stays under 3 mm at 100 mm/s with a 16.7 ms offset, and the GT floor is above 3 mm even when static. The R2 student is RF-DETR-Seg (ADR-0002). Details in `docs/specs/r1-motion-stress-and-compensation.md` and `artifacts/r1/`.
