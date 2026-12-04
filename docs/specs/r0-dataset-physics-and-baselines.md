@@ -1,0 +1,91 @@
+# Spec R0 — RGB-D Dataset Pin, Analytic Motion-Physics Simulator, Depth Baseline & Teacher Oracle
+
+**Status:** Approved for execution (2026-12-04; Plan Brief `docs/briefing/rgbd-r0/brief.md`)  
+**Parent:** [`docs/roadmap.md`](../roadmap.md) Gate `R0`; [`docs/IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md) Section 2.  
+**Platforms:** `colab_l4_sm89` / `colab_a100_sm80` (all GPU runs; **hard cap ≤ 50 CCU**); local workstation **CPU-only** (`CUDA_VISIBLE_DEVICES=""`, zero RTX 3090 usage).
+
+---
+
+## 1. Objective
+
+Build a leak-free, physically grounded, reproducible 3D RGB-D evaluation and sensor-motion simulation harness on Google Colab before running stress sweeps or distillation:
+
+1. Audit licences and pin a real cluttered-object RGB-D dataset with metric depth, calibrated intrinsics, and ground-truth instance masks/poses in `docs/adr/0001-dataset-physics-and-baselines.md` and `benchmarks/PROVENANCE.md`.
+2. Freeze strictly scene-disjoint `train_distill` / `val_tune` / `test_eval` manifests (`benchmarks/frozen/rgbd-eval-v1.lock.json`) with per-object difficulty regime tags (`isolated`, `cluttered_touching`, `thin_or_low_height`).
+3. Implement and unit-test (CPU-only) the **Global-Shutter Depth vs. Rolling-Shutter RGB + Motion-Blur physics simulator**, the inverse geometric compensator, the 3D centroid & instance-mask statistical evaluator, and hardware-truth guards.
+4. Measure and commit clean static `test_eval` baselines on Colab: (a) **Non-learned Depth-Geometric Baseline** and (b) **Heavy Permissive Teacher Oracle** (e.g., `SAM 2 / SAM 2.1`, Apache-2.0) with Rule-1 timing and peak VRAM.
+
+---
+
+## 2. Part A — Dataset Reconnaissance & Scene-Disjoint Freeze (`ADR-0001`)
+
+The implementing agent has broad discretion to evaluate candidates in a short `< 3 CCU` reconnaissance script on Colab and pick the cleanest dataset stack, provided every requirement holds:
+
+### Dataset Requirements
+- **Strict permissive licence:** Must allow public redistribution of derived metrics, scripts, and model weights (Apache-2.0, MIT, BSD, CC-BY, CC0). Verify exact licence URL/card in `benchmarks/PROVENANCE.md`.
+- **Recommended shortlist (real cluttered tabletop/industrial RGB-D):**
+  1. **BOP Benchmark (`bop-benchmark` on Hugging Face)** — e.g., **`YCB-Video`** (MIT, real cluttered RGB-D scenes + exact 6D object poses + instance masks + intrinsics) and/or **`T-LESS`** (CC-BY, texture-less industrial parts) and/or **`HOPE`** / **`LM-O`**.
+  2. **OCID (Object Clutter Indoor Dataset)** — real RGB-D clutter with plane support and instance masks (verify exact licence before selecting).
+- **Rich, balanced frozen subset:** Curate a fast-fetching, statistically substantial subset:
+  - Target **≥ 15–30 distinct scenes/sequences** split strictly by scene ID (`train_distill` / `val_tune` / `test_eval`, zero scene overlap!),
+  - Target **≥ 400 `test_eval` RGB-D frames** containing **≥ 1,500–2,500 ground-truth object instances** spanning all three regimes:
+    - `isolated` (clear geometric separation from neighbors, height ≥ 10 mm above support plane),
+    - `cluttered_touching` (bounding/mask contact or < 10 mm 3D gap to a neighboring object),
+    - `thin_or_low_height` (object height above support plane < 15 mm or small footprint where stereo depth SNR is low).
+- **Frozen lockfile (`benchmarks/frozen/rgbd-eval-v1.lock.json`):** Lock every scene ID, frame ID, RGB/depth relative paths, camera intrinsics `K`, depth scale, support-plane parameters, ground-truth object count/regime tags, and SHA-256 checksums. Enforce zero scene leakage and zero duplicate frame IDs in `tests/test_split_integrity.py`.
+
+---
+
+## 3. Part B — Analytic Conveyor & Sensor Motion-Physics Simulator (`src/rgbd_lab/physics/`)
+
+Model a top-down active-stereo industrial RGB-D camera over a moving conveyor (reference nominal envelope: `z_w ≈ 0.50 m`, conveyor `+X` along image `+u` with optional yaw, depth global shutter, RGB rolling shutter top-to-bottom):
+
+1. **Per-Row Rolling-Shutter + `τ_dc` Timing Model:**
+   - Depth frame captured globally at `t_d = 0`.
+   - RGB image row `r ∈ [0, H-1]` captured at:
+     `t_c(r) = τ_dc + (r / (H - 1) - 0.5) · T_ro`
+   - Default physical parameter envelope: `v ∈ {0.0, 0.10, 0.15, 0.20, 0.25} m/s`, `τ_dc ∈ [0.0, 33.3] ms`, `T_ro ∈ [20.0, 30.0] ms`, exposure duration `t_exp ∈ [0.0, 10.0] ms`.
+2. **Depth-Aware Forward Motion Warp + Exposure Blur:**
+   - Given metric depth `Z(u, v)` and camera intrinsics `(f_x, f_y, c_x, c_y)`, shift RGB pixel coordinates by the physically exact conveyor displacement `Δp_3d(r) = v · t_c(r) · x_hat_belt` projected into the colour camera, plus directional motion blur along the projected velocity vector over exposure window `t_exp`, plus configurable stereo depth noise (`σ_z(Z)`) and depth edge-dropout simulation.
+3. **Inverse Geometric Compensation (`compensate_rgb_to_depth_time`):**
+   - Implement both **frame-level (`τ_dc`-only)** compensation and **per-row rolling-shutter (`τ_dc` + `T_ro`)** compensation, supporting injected calibration estimation residuals (`σ_τ`, `σ_T_ro`, `σ_v`) to test real-world robustness rather than oracle-only perfection.
+4. **Closed-Form Analytic Unit Tests (`tests/test_motion_physics.py`):**
+   - Synthetic rigid planar/box object at known depth `Z = 0.50 m`, moving at `v = 0.20 m/s`, `τ_dc = 16.7 ms`, `T_ro = 25.0 ms`:
+     - Verify forward pixel shift `Δu` and slant `∂u/∂r` match exact analytical formula to `< 1e-5 px`,
+     - Verify induced uncompensated 3D centroid error matches `v · t_c(r_centroid)` to `< 1e-4 mm`,
+     - Verify inverse per-row compensation recovers true 3D centroid to `< 1e-3 mm` (noise-free) and behaves predictably under injected timing residual `σ_τ`.
+
+---
+
+## 4. Part C — CPU-Tested 3D Evaluator & Clean Static Baselines (`artifacts/r0/`)
+
+### Required Metrics & CPU Unit Tests (`src/rgbd_lab/eval/`, `tests/`)
+1. **3D Metric Geometry (`mm`):**
+   - Match predicted instance masks to ground-truth objects (Hungarian matching by mask IoU ≥ 0.50, reporting unmatched false positives & missed objects separately!).
+   - Back-project each matched mask's metric depth points (with robust outlier rejection, e.g. median / IQR / trimmed top-surface or 3D point-cloud centroid matching ground truth definition consistently!) into 3D metric coordinates `(X, Y, Z)` in **mm**.
+   - Report 3D Euclidean centroid error: **`p50`, `p95` with cluster-bootstrap 95% upper confidence bound (clustered by scene ID, $B = 2000$, fixed seed), `p99`, `max`**, and **fraction `≤ 3.0 mm`**.
+2. **2D Instance Segmentation Quality:**
+   - Class-agnostic instance **`F1@0.5`**, **`F1@0.75`**, **`mAP@[0.5:0.95]`**, mean matched mask `IoU`, precision, and recall — overall and stratified by `isolated`, `cluttered_touching`, and `thin_or_low_height`.
+3. **Rule-1 Synchronized GPU Timing & Platform Guards (`tests/test_platform_guard.py`):**
+   - `p50`, `p95`, `p99`, `max` ms per frame at `bs=1` (≥ 20 warmup, ≥ 200 timed frames), deadline miss rate vs. `10.0 ms` and `33.3 ms`, peak VRAM (GiB).
+   - Reject fake `rtx3090_server` / `jetson_edge_verified` flags from Colab; verify full provenance schema.
+
+### Clean Static Baselines on `test_eval` (`artifacts/r0/`)
+1. **Depth-Geometric Baseline (no learned model):** RANSAC support-plane removal + height-above-plane thresholding + connected components / morphological separation + 3D centroid extraction. Evaluates cleanly on CPU or Colab GPU.
+2. **Heavy Permissive Teacher Oracle (`colab_l4_sm89` or `colab_a100_sm80`):** Strictly permissive **SAM 2 / SAM 2.1** (`Apache-2.0`, exact checkpoint + commit SHA logged in `benchmarks/PROVENANCE.md`) running automatic mask generation and/or depth-assisted prompting + 3D centroid projection on `test_eval`, with Rule-1 timing & peak VRAM.
+
+---
+
+## 5. Exit Criteria (Gate R0)
+
+- [ ] `docs/adr/0001-dataset-physics-and-baselines.md` and `benchmarks/PROVENANCE.md` committed with verified permissive licences for dataset and Teacher checkpoint.
+- [ ] `benchmarks/frozen/rgbd-eval-v1.lock.json` committed with verified zero scene leakage.
+- [ ] CPU-only quality gates pass: `CUDA_VISIBLE_DEVICES="" uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest` (including closed-form analytic physics tests).
+- [ ] Clean static `test_eval` baselines (Depth-Geometric + Permissive Teacher Oracle) committed in `artifacts/r0/baselines_static.json` and `artifacts/r0/README.md` (`platform: "colab_l4_sm89"` or `"colab_a100_sm80"`, zero local RTX 3090 usage).
+- [ ] Total `R0` Colab spend logged and **`≤ 50 CCU`**; all Colab sessions started by this project are stopped.
+
+---
+
+## Decision log
+
+- 2026-12-04 decision: Created Gate `R0` specification enforcing 100% Google Colab GPU execution (zero local RTX 3090 usage), strictly permissive RGB-D datasets and Teacher models (`Apache-2.0`/`MIT`/`BSD`/`CC-BY`/`CC0`, zero AGPL/YOLO), scene-disjoint frozen splits, closed-form analytic rolling-shutter + `τ_dc` physics verification, 3D centroid metrics in `mm` with cluster-bootstrap 95% upper confidence bounds, and a 50 CCU cap for Gate `R0`.
