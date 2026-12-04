@@ -1,0 +1,67 @@
+# Spec R1 — Conveyor-Motion Stress Benchmark, Compensation Comparison & Edge-Candidate Screening
+
+**Status:** Draft (2026-12-04; work under draft Plan Brief `rgbd-r1` is provisional: code, tests, docs and CPU dry runs only until the owner approves it)  
+**Parent:** [`docs/roadmap.md`](../roadmap.md) Gate `R1`; [`docs/IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md) Section 2 (hypothesis `H1`).  
+**Inputs frozen in R0:** `benchmarks/frozen/rgbd-eval-v1.lock.json`, physics model `src/rgbd_lab/physics/`, evaluator `src/rgbd_lab/eval/`, baselines in `artifacts/r0/`.  
+**Platforms:** `colab_l4_sm89` for every timed run (cap **≤ 80 CCU**); local workstation CPU-only.
+
+---
+
+## 1. Objective
+
+Quantify how conveyor motion changes RGB-D instance masks and 3D centroids on the frozen R0 `test_eval`, under three fusion modes, and screen permissive edge-deployable segmenters, so that R2 distils into the right student with the right targets.
+
+## 2. Frozen stress matrix (`benchmarks/frozen/motion-stress-v1.lock.json`)
+
+| Factor | Levels |
+|---|---|
+| Belt speed `v` | 0, 100, 150, 200, 250 mm/s |
+| Depth-vs-colour offset `τ_dc` | 16.7 ms (nominal), 33.3 ms (worst case) |
+| RGB readout `T_ro` | 25.0 ms |
+| Exposure `t_exp` | 5.0 ms (sub-exposure average, `n_sub` fixed in the lockfile) |
+| Belt direction | support-plane x-axis of each frame, yaw fixed per frame from its seed (uniform in ±15°) |
+| Stereo depth noise | `σ_d` and baseline from the lockfile; edge dropout probability fixed |
+| Calibration residual given to the compensator | `σ_τ = 1.0 ms`, `σ_T_ro = 0.5 ms`, `σ_v = 2%` (drawn per frame from its seed) |
+
+- **Seeds.** `seed(frame, cell) = SHA-256(lock_content_sha256 ‖ scene ‖ im_id ‖ cell_id)` truncated to 64 bits, so every method sees identical motion, noise and residuals (Rule 4).
+- **References.** The lockfile records the R0 lockfile content hash and its own content hash; a CPU test re-derives the seeds and checks the hashes.
+- **Depth reference.** Depth is the global-shutter reference at `t = 0`. The synthetic moving RGB is produced from the real static RGB and its own real depth. Real depth holes are carried through as invalid.
+
+## 3. Fusion modes
+
+1. `none`: the moving RGB is used as if it were aligned with depth.
+2. `frame`: the RGB is unwarped by the calibrated `τ_dc` only.
+3. `per_row`: the RGB is unwarped by the calibrated `τ_dc + row time`.
+
+Both compensated modes use the *perturbed* calibration (§2), never the true one. An oracle `per_row` with the true parameters is reported once as a ceiling.
+
+## 4. Metrics
+
+- **Masks:** class-agnostic F1@0.5, F1@0.75 and mAP@[.5:.95] against the static GT masks. GT masks are at depth time `t = 0`.
+- **3D centroids** (mm): measured against GT and against the same method's static (`v = 0`) prediction, matched by mask IoU ≥ 0.5. Statistics are p50, p95 with the scene-cluster bootstrap UCB95 (B = 2000, seed 0), p99, max and fraction ≤ 3 mm.
+- **Paired comparisons** between fusion modes use a paired scene-cluster bootstrap on per-instance differences.
+- **Regime breakdown:** `isolated` and `cluttered_touching`. `thin_or_low_height` is reported as not estimable (n = 1, R0 finding).
+- **Timing:** Rule-1 batch-1 latency on L4 for every candidate and for the unwarp step itself.
+
+## 5. Methods
+
+- **Depth-geometric baseline** (R0 config, unchanged). It reads only global-shutter depth, so it is a motion-immune control.
+- **SAM 2.1 Hiera-L, depth-prompted** (R0 Teacher). Masks come from the moving or unwarped RGB, centroids from depth.
+- **Edge candidates.** Each exact checkpoint's licence is verified before download:
+  - EfficientViT-SAM (L0 / L1), prompted by depth proposals;
+  - RF-DETR-Seg Nano / Small (only the Apache-2.0 checkpoints).
+
+  Prompt and score thresholds are tuned on `val_tune` only.
+
+## 6. Exit criteria (Gate R1)
+
+- [ ] `motion-stress-v1.lock.json` committed with CPU seed and hash tests before any motion run.
+- [ ] `artifacts/r1/` speed × mode results with paired bootstrap CIs; H1 stated as supported or falsified against GT and against the static prediction.
+- [ ] Two or more permissive edge candidates screened on clean and moving `test_eval` with Rule-1 L4 timing.
+- [ ] `docs/adr/0002-motion-stress-and-compensation.md` selects the R2 student family and distillation targets.
+- [ ] R1 spend ≤ 80 CCU logged; project Colab sessions stopped.
+
+---
+
+## Decision log
+- 2026-12-04 decision (provisional, draft brief rgbd-r1): R1 spec drafted from the roadmap and R0 findings; thin regime reported as not estimable and centroid error measured against both GT and the method's own static prediction (R0 oracle ceiling 3.97 mm p95 against GT). The H1 threshold itself is unchanged.
