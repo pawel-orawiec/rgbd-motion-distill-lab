@@ -72,12 +72,19 @@ def fuse_rgb(
     estimated: MotionParams,
     true_params: MotionParams,
     device: torch.device | str = "cpu",
+    nearest: bool = False,
 ) -> NDArray[np.uint8]:
-    """The RGB image the segmenter sees on the depth grid under ``mode``."""
+    """The RGB image the segmenter sees on the depth grid under ``mode``.
+
+    ``nearest`` switches the unwarp resampling from bilinear to nearest-neighbour (used only
+    for the R1 sampling-sensitivity check).
+    """
     if mode == "none" or true_params.speed_mm_s == 0:
         return rgb_moving
     params = true_params if mode == "oracle_per_row" else estimated
     timing: CompensationMode = "frame" if mode == "frame" else "per_row"
     d = torch.from_numpy(np.asarray(depth_mm, dtype=np.float32)).to(device)
-    img = unwarp_to_depth_time(_to_chw(rgb_moving, device), d, cam, params, mode=timing)
+    img = unwarp_to_depth_time(
+        _to_chw(rgb_moving, device), d, cam, params, mode=timing, nearest=nearest
+    )
     return _to_hwc_u8(img)
