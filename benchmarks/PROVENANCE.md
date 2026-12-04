@@ -83,3 +83,28 @@ No Ultralytics / YOLO code or weights are used anywhere in this repository.
 
 Exact versions resolved for the workstation are pinned in `uv.lock`. Colab artifacts record their
 runtime versions in each artifact's `provenance` block.
+
+## R2 training stack (licence verified 2026-12-05, before any install; provisional, draft brief `rgbd-r2`)
+
+The student is RF-DETR-Seg, with the weights already pinned in the R1 section above. Training uses
+the vendor trainer, which needs the package's `train` extra. Every package below was checked on
+PyPI metadata; where the metadata carries no licence, the GitHub repository licence was used.
+The `loggers` extra (wandb, mlflow, clearml) and the `cuda` extra (transformer-engine) are not installed.
+
+| Package (version constraint from `rfdetr[train]`) | Licence | Source |
+|---|---|---|
+| pytorch_lightning (>=2.6,<3, not 2.6.2/2.6.3) | Apache-2.0 | PyPI |
+| lightning-utilities (dependency of the above) | Apache-2.0 | PyPI |
+| peft | Apache-2.0 | PyPI |
+| torchmetrics[detection] (>=1.8.2,<1.9.0) | Apache-2.0 | PyPI |
+| hotcoco (>=1.2.1,<1.3) | MIT | PyPI |
+| faster-coco-eval (>=1.7.2) | Apache-2.0 | GitHub `MiXaiLL76/faster_coco_eval` |
+| ultrafast-pycocotools (>=0.1.13,<0.2) | BSD-2-Clause | PyPI |
+| vernier (>=0.6.0,<0.7) | MIT OR Apache-2.0 | PyPI |
+| pycocotools | BSD (FreeBSD) | PyPI |
+| scipy | BSD-3-Clause | PyPI |
+| simplejpeg (>=1.9,<2) | MIT | PyPI |
+| torch-hungarian (>=0.1.0,<0.2.0) | Apache-2.0 | GitHub `Borda/torch-hungarian` |
+| roboflow | Apache-2.0 | PyPI |
+
+Exact installed versions are written to a pip freeze file next to each R2 artifact on the VM.

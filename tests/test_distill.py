@@ -197,3 +197,52 @@ def test_widened_stem_matches_rgb_response() -> None:
         widen_stem_zero({"a": w})
     with pytest.raises(ValueError):
         widen_stem_zero({key: w4})
+
+
+def _tiny_bop(tmp: Path) -> dict[str, Any]:
+    from PIL import Image
+
+    from rgbd_lab.data.bop import sha256_file
+
+    sd = tmp / "test_primesense" / "000001"
+    for d in ("rgb", "depth", "mask_visib"):
+        (sd / d).mkdir(parents=True)
+    Image.fromarray(np.full((4, 6, 3), 9, np.uint8)).save(sd / "rgb/000000.png")
+    Image.fromarray(np.full((4, 6), 5000, np.uint16)).save(sd / "depth/000000.png")
+    for i in range(2):
+        m = np.zeros((4, 6), np.uint8)
+        m[i, :] = 255
+        Image.fromarray(m).save(sd / f"mask_visib/000000_{i:06d}.png")
+    cam = {"0": {"cam_K": [100, 0, 3, 0, 100, 2, 0, 0, 1], "depth_scale": 0.1, "elev": 60}}
+    info = {"0": [{"px_count_visib": 6}, {"px_count_visib": 0}]}
+    (sd / "scene_camera.json").write_text(json.dumps(cam))
+    (sd / "scene_gt_info.json").write_text(json.dumps(info))
+    rec: dict[str, Any] = {
+        "scene": 1,
+        "im_id": 0,
+        "rgb": "test_primesense/000001/rgb/000000.png",
+        "depth": "test_primesense/000001/depth/000000.png",
+    }
+    rec["rgb_sha256"] = sha256_file(tmp / rec["rgb"])
+    rec["depth_sha256"] = sha256_file(tmp / rec["depth"])
+    return {
+        "dataset": {"split_dir": "test_primesense", "image_size_wh": [6, 4]},
+        "splits": {"train_distill": {"frames": [rec]}},
+    }
+
+
+def test_train_frames_from_bop(tmp_path: Path) -> None:
+    from rgbd_lab.distill.frames import FrameIntegrityError, train_frames
+
+    lock = _tiny_bop(tmp_path)
+    (fr,) = train_frames(lock, tmp_path)
+    fr.verify()
+    assert fr.key == "000001/000000" and fr.cam.fx == 100.0 and fr.cam.width == 6
+    assert np.allclose(fr.depth(), 500.0) and fr.rgb().shape == (4, 6, 3)
+    (m,) = fr.gt_masks()  # the instance with 0 visible pixels is skipped
+    assert m[0].all() and not m[1:].any()
+    with pytest.raises(ValueError):
+        train_frames(lock, tmp_path, split="test_eval")
+    (tmp_path / fr.rgb_rel).write_bytes(b"tampered")
+    with pytest.raises(FrameIntegrityError):
+        fr.verify()
