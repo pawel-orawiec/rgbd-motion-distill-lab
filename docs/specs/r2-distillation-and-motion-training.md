@@ -1,0 +1,95 @@
+# Spec R2 — Teacher → RF-DETR-Seg Distillation and the Static vs. Motion-Aware A/B
+
+**Status:** Draft. This is provisional work under the draft Plan Brief `rgbd-r2`: CPU code, tests and dry runs only, with 0 Colab units until the brief is approved.
+**Parent:** [`docs/IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md) Gate `R2` (hypotheses `H2`, `H3`); decision [`docs/adr/0002-motion-stress-and-compensation.md`](../adr/0002-motion-stress-and-compensation.md).
+**Frozen inputs:** `benchmarks/frozen/rgbd-eval-v1.lock.json`, `benchmarks/frozen/motion-stress-v1.lock.json`, physics in `src/rgbd_lab/physics/`, evaluator in `src/rgbd_lab/eval/`, R0/R1 evidence in `artifacts/r0/` and `artifacts/r1/`.
+
+## 1. Questions
+
+- **H2.** Does a distilled RGB-D student close the clutter gap of the depth baseline (F1 on touching parts 0.665) at edge speed?
+- **H3.** Does training on simulated conveyor motion beat clean training when the belt moves?
+  - Both students are scored with no correction (`none`) and with `per_row` correction, in every frozen R1 cell.
+  - R1 showed that `per_row` alone already brings motion-only p95 to ≤ 1.06 mm. H3 is therefore judged mainly under `none`, and reported under both modes.
+
+## 2. Student (ADR-0002)
+
+- **Model.** RF-DETR-Seg Nano (`rf-detr-seg-n-ft.pth`, Apache-2.0, pinned SHA-256), with one class, `part`.
+- **Resolution.** The default 312 px, so latency stays comparable with the R1 screen.
+- **Input.** 4 channels: RGB plus height above the support plane.
+  - **Height channel.** It is computed from the global-shutter depth and the R0 depth-baseline RANSAC plane, with the same config chosen on `val_tune` in R0. Encoding: 0.5 mm per level, clipped to [0, 127.5] mm, stored as uint8. Invalid depth and points below the plane map to 0.
+  - **Container.** The four channels are stored as an RGBA PNG, which RF-DETR reads natively when `num_channels=4`.
+  - **Stem.** The pretrained 3-channel stem is widened to 4 input channels before training: the RGB filters are copied unchanged and the new filter is all zeros. The prepared checkpoint is loaded as `pretrain_weights`, and RF-DETR loads an already-widened stem as is. At step 0 the student therefore computes exactly what the pretrained RGB model computes.
+- **Size switch (fixed before training).** Small replaces Nano for both arms only if Nano's `student_static` scores below the depth baseline's `val_tune` F1@0.5 after training. The test uses the clean `val_tune` frames and is logged before any `test_eval` scoring.
+
+## 3. Labels (Phase 1)
+
+- **Candidate Teachers.** Both are SAM 2.1 Hiera-L, as pinned in R0.
+  1. `sam2_amg_depth_filter`: the default; R0 `test_eval` F1 0.878.
+  2. `sam2_depth_prompted`: R0 F1 0.745.
+- **Selection rule (fixed now).** Both Teachers are run on clean `val_tune` and scored against GT with the R0 evaluator. Candidate 1 is used unless its `val_tune` F1@0.5 is lower than candidate 2's. `test_eval` is never read for this.
+- **Labelling.** The chosen Teacher labels all 5,040 `train_distill` frames, clean and static. Masks are stored as COCO uncompressed RLE, with Teacher scores, outside git (`/data/rgbd-motion-distill-lab/r2/labels/`). A committed manifest records the SHA-256 of each per-scene file and of the whole set.
+- **GT reference.** The dataset's own visible masks (`mask_visib`) on the same frames, with no regime or visibility filtering beyond the R0 loader's.
+- **Mask timing.** Labels are defined on the depth grid at depth time. Under motion they stay where they are: the student must output masks aligned with depth, because that is what makes the 3D centroid right.
+
+## 4. Training data for the two arms
+
+Each arm gets K = 4 samples per `train_distill` frame (20,160 samples). Both arms see the same frames, labels, epochs, schedule, seed and depth augmentation, and differ only in motion.
+
+| Arm | Samples per frame | RGB | Height channel |
+|---|---|---|---|
+| `student_static` | 4 | clean RGB | from depth with the draw's depth noise/dropout |
+| `student_motion_aware` | 4 | draw-dependent RGB (below) | from depth with the draw's depth noise/dropout |
+| `student_gt_ref` | 4 | as `student_static` | as `student_static`, trained on GT masks |
+
+- **Motion draws (`student_motion_aware`).** Draw `k` of a frame uses the seed `sha256("rgbd-r2-train|{eval_sha}|{scene}|{im_id}|{k}")`. This namespace is disjoint from the frozen stress seeds, which are `sha256("{eval_sha}|{scene}|{im_id}|{cell}")` and exist only for `val_tune`/`test_eval`. A test checks that the two never collide.
+  - Speed: 0 with probability 0.2, otherwise U[50, 250] mm/s.
+  - Offset `τ_dc` ~ U[0, 33.3] ms; readout `T_ro` ~ U[20, 30] ms; exposure ~ U[2, 8] ms.
+  - Belt yaw ~ U[−15°, 15°] in the support plane.
+  - With probability 0.5 the moving RGB is `per_row`-corrected using an estimate perturbed by σ_τ = 1 ms, σ_Tro = 0.5 ms and σ_v = 2%; otherwise it is left raw.
+- **Depth augmentation (both arms, identical draws).** Stereo disparity noise and dropout at depth edges are drawn from the same seed. The nominal sensor is a 50 mm baseline with 0.1 px disparity σ, and dropout applies at depth jumps > 10 mm. Noise scale ~ U[0, 1] × nominal; dropout probability ~ U[0, 0.3]. The constants are in `rgbd_lab.distill.draws.DrawConfig`.
+- **Rendering.** The datasets are pre-rendered once, so the vendor trainer and its loader stay unchanged. Each arm's COCO JSON lists its own files.
+
+## 5. Training and checkpoint selection (fixed before training)
+
+- **Trainer.** The vendor trainer: `RFDETRSegNano(num_channels=4, pretrain_weights=<widened>).train(...)`, run on `colab_a100_sm80`.
+- **Shared settings.** Epochs, learning rate, batch size and the vendor's photometric augmentation are identical across arms, with seed 0. Values are fixed in `benchmarks/colab/r2_train.py` before the first run and logged.
+- **Validation set.** The same for all arms: clean `val_tune` (324 frames) plus one fixed motion draw per frame, labelled with GT masks. The draw is seeded in a third namespace, `rgbd-r2-val`, and is never corrected.
+- **Selection.** The vendor's best-on-validation checkpoint (mask mAP), the same rule for every arm. The training curves and the selected epoch are committed in `artifacts/r2/`.
+
+## 6. One-time `test_eval` scoring (Phase 3)
+
+- Frozen checkpoints are scored once, with the R1 machinery:
+  - every `motion-stress-v1` cell;
+  - modes `none` and `per_row` (plus `frame` for the chosen student);
+  - motion-only and vs-GT centroids;
+  - per-regime F1.
+- **Comparisons.** The depth baseline and the Teacher are paired against the students using the committed R1 per-frame sweep, not a re-run. Paired scene-cluster bootstrap CIs cover:
+  - `student_motion_aware − student_static`;
+  - `student − depth_geometric`;
+  - `student − Teacher`.
+- **Latency.** Rule-1 batch-1 latency on `colab_l4_sm89`.
+- **Verdicts.** H2 and H3 are stated as supported or falsified with these numbers.
+
+## 7. Budget estimate (Colab units)
+
+| Step | Platform | Estimate |
+|---|---|---|
+| Teacher `val_tune` check + 5,040-frame AMG labelling | A100 | 15–25 |
+| Dataset rendering (3 arms × 20,160 samples) | A100 (same VM) | 3–5 |
+| Three training runs (Nano) | A100 | 30–45 |
+| One-time `test_eval` scoring + timing | L4 | 5–8 |
+| **Total** | | **55–85** (cap 120) |
+
+## 8. Exit criteria (Gate R2)
+
+- [ ] Teacher labels for `train_distill` with a committed SHA-256 manifest; Teacher choice and its `val_tune` agreement with GT reported.
+- [ ] `student_static`, `student_motion_aware` and `student_gt_ref` trained with identical settings; curves and selection committed.
+- [ ] One-time `test_eval` scoring with paired CIs; H2 and H3 stated; L4 latency recorded.
+- [ ] `docs/adr/0003-distillation-and-motion-training.md`; CPU gates pass; spend ≤ 120 units; sessions stopped.
+
+## Decision log
+
+- 2026-12-05 decision (provisional, draft brief rgbd-r2): The student's fourth channel uses a zero-initialised widened stem checkpoint, not RF-DETR's own `adapt_input_channels`. The vendor version tiles the RGB filters and rescales them by 3/4, which would change the pretrained RGB response at step 0.
+- 2026-12-05 decision (provisional, draft brief rgbd-r2): Depth noise and dropout augmentation is identical in all arms, so the A/B isolates motion. Labels stay at depth time under motion.
+- 2026-12-05 decision (provisional, draft brief rgbd-r2): Building blocks are in `src/rgbd_lab/distill/` with CPU tests in `tests/test_distill.py`. They cover hash-derived sample seeds, whose disjointness from the frozen stress seeds is tested over all 20,160 training and 324 validation samples; motion and depth draws; RGB + height rendering; COCO uncompressed RLE; and the zero-initialised stem, whose output is tested equal to the RGB stem. The stereo parameters had no earlier default in the repository, so nominal values were chosen here.
+- 2026-12-05 decision (provisional, draft brief rgbd-r2): Datasets are pre-rendered instead of augmented on the fly, so the vendor trainer and loader are used unchanged. K = 4 samples per frame for every arm, which keeps the step budget matched.
