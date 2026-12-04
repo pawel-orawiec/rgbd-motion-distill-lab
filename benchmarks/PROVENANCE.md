@@ -42,16 +42,31 @@ and non-commercial licences are excluded.
 | Checkpoint used | `sam2.1_hiera_large.pt`, SHA-256 `2647878d5dfa5098f2f8649825738a9345572bae2d4350a2468587ece47dd318` (verified at load time in `benchmarks/colab/r0_baselines.py`) |
 | Code | `https://github.com/facebookresearch/sam2` @ `2b90b9f5ceec907a1c18123530e92e794ad901a4` (Apache-2.0; the demo front-end's separate licences are not used) |
 
-### Gate R1 edge candidates (licence verified 2026-12-04; nothing downloaded yet)
+### Gate R1 edge candidates (licence verified 2026-12-04, before download)
 
-The licence was checked on the canonical pages before any download. The exact Hub or release
-revision and file SHA-256 are added here at first download, and each runner checks the SHA-256
-at load time.
+The licence was checked on the canonical pages before any download. The pins below were taken
+at first download (2026-12-04); `benchmarks/colab/r1_edge.py` refuses to load a file whose
+SHA-256 differs (pins in `src/rgbd_lab/baselines/edge_candidates.py`).
 
 | Candidate | Weights licence | Code licence | Sources checked | Notes |
 |---|---|---|---|---|
 | EfficientViT-SAM L0 / L1 (`efficientvit_sam_l0.pt`, `efficientvit_sam_l1.pt`, 512×512 input) | **Apache-2.0** (Hugging Face `mit-han-lab/efficientvit-sam` licence header; no use restriction stated on the card or in the README) | **Apache-2.0** (`github.com/mit-han-lab/efficientvit` `LICENSE`) | GitHub README and `LICENSE`, `applications/efficientvit_sam/README.md`, Hugging Face model card | The README states the weights were distilled from SAM ViT-H and trained on SA-1B. The SAM 2.1 Teacher has the same origin; neither dataset's images are used or redistributed here. The upstream repo is unmaintained since 2025-09-05, so a commit is pinned at first use. |
 | RF-DETR-Seg Nano / Small (`rfdetr` package classes `RFDETRSegNano`, `RFDETRSegSmall`) | **Apache-2.0**. The README licence table lists "RF-DETR-Seg, every size (Nano through 2XLarge)" as Apache 2.0, and the segmentation docs agree. | **Apache-2.0** (`github.com/roboflow/rf-detr` `LICENSE`) | GitHub README and `LICENSE`, `rfdetr.roboflow.com` segmentation docs | The PML 1.0 licence covers only *detection* Atto/Femto/Pico/XL/2XL (`rfdetr[plus]`) and NAS models; none of these are used, and `rfdetr[plus]` is never installed. The models are COCO-pretrained class-specific segmenters, and are evaluated class-agnostically. |
+
+| File | Source | SHA-256 |
+|---|---|---|
+| `efficientvit_sam_l0.pt` (139,410,184 bytes) | `mit-han-lab/efficientvit-sam` @ `a2f0c5929196a13ef1ffc9338d3f9e482e1e0e68` (card tag `license:apache-2.0`) | `c4f994b01a16d48bcf2fbbb089448cfbf58fae5811edfa8113c953b8b8cc64b8` |
+| `efficientvit_sam_l1.pt` (190,916,834 bytes) | same revision | `fa151df2b9b96896accd505470755cdd293a4c50cdabac95478f3fbd86d9152b` |
+| `rf-detr-seg-nano.pt` | `https://repo.roboflow.com/rfdetr/rf-detr-seg-n-ft.pth` (upstream MD5 `9995497791d0ff1664a1d9ddee9cfd20`, matched) | `a44613a4ecd6b5ba61a62002c600b0b6cb7a9da2936a45317ec4b62c635fb99b` |
+| `rf-detr-seg-small.pt` | `https://repo.roboflow.com/rfdetr/rf-detr-seg-s-ft.pth` (upstream MD5 `0a2a3006381d0c42853907e700eadd08`, matched) | `6de3da31b2572cac214a1c76cce4a92a13966d56390ac2b3a3de9a8dc2b2bca3` |
+
+Code pins (installed with `--no-deps` on Colab so its torch stays untouched):
+`efficientvit` @ `de7d7733cc0329f391b33f1f459271562ec27bd5` (Apache-2.0),
+`segment-anything` @ `dca509fe793f601edb92606367a655c15ac00fdf` (Apache-2.0),
+`rfdetr` @ `76ec898742bd56e9eee656800fdf2c6f7791d73e` (Apache-2.0). Their import-time helpers are
+permissive (checked in each wheel's metadata): omegaconf (BSD), antlr4-python3-runtime (BSD),
+timm (Apache-2.0), einops (MIT), onnx (Apache-2.0), onnxsim (MIT AND (Apache-2.0 OR
+BSD-2-Clause)), pyDeprecate (Apache-2.0), supervision (MIT), defusedxml (PSF licence).
 
 No Ultralytics / YOLO code or weights are used anywhere in this repository.
 

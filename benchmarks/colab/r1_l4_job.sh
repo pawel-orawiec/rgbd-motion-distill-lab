@@ -32,3 +32,6 @@ python3 -u benchmarks/colab/r1_stress.py --stage sweep ${R1_ARGS:-}
 python3 -u benchmarks/colab/r1_stress.py --stage report ${R1_ARGS:-}
 tar -czf /content/out/r1_results.tgz -C /content/out r1
 echo "R1_RESULTS_READY"
+# Phase 3 (edge-candidate screening) on the same VM; the sweep evidence above is already packed,
+# so a failure here is reported but never loses it.
+bash benchmarks/colab/r1_edge_job.sh || echo "R1_EDGE_FAILED"
