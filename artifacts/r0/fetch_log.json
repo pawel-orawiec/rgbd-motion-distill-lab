@@ -1,0 +1,28 @@
+{
+ "downloads": [
+  {
+   "file": "tless_base.zip",
+   "bytes": 49597,
+   "seconds": 1.4,
+   "MBps": 0.0
+  },
+  {
+   "file": "tless_models.zip",
+   "bytes": 33468762,
+   "seconds": 0.8,
+   "MBps": 40.0
+  },
+  {
+   "file": "tless_test_primesense_all.zip",
+   "bytes": 8330530161,
+   "seconds": 104.3,
+   "MBps": 79.9
+  }
+ ],
+ "extracted": {
+  "tless_base.zip": 4,
+  "tless_models.zip": 93,
+  "tless_test_primesense_all.zip": 159325
+ },
+ "total_seconds": 219.9
+}

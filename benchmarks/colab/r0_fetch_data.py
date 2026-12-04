@@ -22,6 +22,11 @@ def main() -> None:
     ap.add_argument("--dl", default="/content/dl")
     ap.add_argument("--out", default="/content/out")
     ap.add_argument("--keep-archives", action="store_true")
+    ap.add_argument(
+        "--scenes",
+        default="",
+        help="comma-separated scene ids to extract from the test archive (default: all)",
+    )
     args = ap.parse_args()
     Path(args.out).mkdir(parents=True, exist_ok=True)
     downloads: list[dict[str, Any]] = []
@@ -30,7 +35,10 @@ def main() -> None:
     for name in ARCHIVES:
         downloads.append(download(name, args.dl))
         print("downloaded", downloads[-1], flush=True)
-        extracted[name] = extract(Path(args.dl) / name, args.root)
+        prefixes: tuple[str, ...] = ()
+        if args.scenes and name == "tless_test_primesense_all.zip":
+            prefixes = tuple(f"test_primesense/{int(x):06d}/" for x in args.scenes.split(","))
+        extracted[name] = extract(Path(args.dl) / name, args.root, prefixes)
         print("extracted", name, extracted[name], flush=True)
         if not args.keep_archives:
             os.remove(Path(args.dl) / name)
