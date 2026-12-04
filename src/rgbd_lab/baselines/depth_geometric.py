@@ -10,6 +10,9 @@ Pipeline (pure tensor ops, identical on CPU and GPU):
 4. **Connected components** on the cores (max-label propagation with pointer jumping, which
    converges in O(log diameter) steps in practice), small cores removed.
 5. **Regrowth**: labels are dilated back into the foreground (geodesic dilation).
+6. **Enclosed-part merge** (optional): a component whose surrounding ring contains almost no
+   support-plane pixels and is dominated by one larger component (e.g. an insert inside a
+   socket hole, cut off by the edge-jump step) is merged into that component.
 
 No learned component and no ground truth is used. Parameters are tuned on ``val_tune`` only.
 """
@@ -41,6 +44,10 @@ class DepthBaselineConfig:
     grow_iters: int = 8
     max_cc_iters: int = 4096
     score_area_px: float = 2000.0
+    merge_enclosed: bool = False
+    ring_px: int = 3
+    enclosed_floor_frac: float = 0.05
+    enclosed_host_frac: float = 0.3
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -143,6 +150,8 @@ def segment_depth(
         grown = _max_pool(lab_f)
         lab_f = torch.where((lab_f == 0) & fg, grown, lab_f)
     labels = lab_f.long()
+    if cfg.merge_enclosed:
+        labels = merge_enclosed(labels, valid & (height <= cfg.height_min_mm), cfg)
     ids = torch.unique(labels)
     ids = ids[ids > 0]
     if ids.numel() == 0:
@@ -152,6 +161,47 @@ def segment_depth(
     areas = masks.flatten(1).sum(1).to(torch.float32)
     scores = 1.0 - torch.exp(-areas / cfg.score_area_px)
     return DepthBaselineOutput(masks, scores, plane, height, iters)
+
+
+def merge_enclosed(labels: Tensor, floor: Tensor, cfg: DepthBaselineConfig) -> Tensor:
+    """Merge components enclosed by one larger component (no support plane in their ring).
+
+    ``labels`` is ``(H, W)`` int (0 = none); ``floor`` marks valid support-plane pixels. Smaller
+    components are processed first so chains (insert -> host -> nothing) resolve correctly.
+    """
+    ids = torch.unique(labels)
+    ids = ids[ids > 0]
+    if ids.numel() < 2:
+        return labels
+    masks = labels[None] == ids[:, None, None]
+    k = 2 * cfg.ring_px + 1
+    grown = F.max_pool2d(masks.to(torch.float32)[:, None], k, 1, k // 2)[:, 0]
+    rings = (grown > 0.5) & ~masks
+    ring_n = rings.flatten(1).sum(1).to(torch.float32).clamp_min(1)
+    floor_frac = (rings & floor[None]).flatten(1).sum(1).to(torch.float32) / ring_n
+    # share of each ring covered by each other component: (N, N)
+    share = (rings.flatten(1).to(torch.float32) @ masks.flatten(1).to(torch.float32).T) / ring_n[
+        :, None
+    ]
+    areas = masks.flatten(1).sum(1)
+    out = labels.clone()
+    parent = {int(i): int(i) for i in ids}
+    for i in torch.argsort(areas).tolist():
+        if float(floor_frac[i]) > cfg.enclosed_floor_frac:
+            continue
+        sh = share[i].clone()
+        sh[areas <= areas[i]] = -1.0
+        j = int(torch.argmax(sh))
+        if float(sh[j]) < cfg.enclosed_host_frac:
+            continue
+        parent[int(ids[i])] = int(ids[j])
+    for src in parent:
+        dst = src
+        while parent[dst] != dst:
+            dst = parent[dst]
+        if dst != src:
+            out = torch.where(labels == src, torch.full_like(labels, dst), out)
+    return out
 
 
 def plane_tilt_deg(plane: Tensor) -> float:

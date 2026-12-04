@@ -147,4 +147,4 @@ def predict_prompted(
 
 
 def autocast_ctx() -> Any:
-    return torch.autocast("cuda", dtype=torch.bfloat16)
+    return torch.autocast("cuda" if torch.cuda.is_available() else "cpu", dtype=torch.bfloat16)

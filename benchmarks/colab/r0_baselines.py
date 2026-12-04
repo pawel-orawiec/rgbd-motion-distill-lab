@@ -46,6 +46,7 @@ TUNE_GRID: dict[str, list[Any]] = {
     "edge_jump_mm": [4.0, 6.0, 10.0],
     "erode_px": [1, 2, 4],
     "min_core_px": [100, 300],
+    "merge_enclosed": [False, True],
 }
 SAM2_REPO_COMMIT = "2b90b9f5ceec907a1c18123530e92e794ad901a4"
 SAM2_HF_REPO = "facebook/sam2.1-hiera-large"
@@ -83,12 +84,34 @@ class Frame:
         return masks, [o["regime"] for o in valid], cents, ignore, valid
 
 
+LIMIT = 0  # debug only: first N frames per split (never used for reported results)
+GRID_LIMIT = 0
+
+
 def load_frames(lock: dict[str, Any], root: Path, split: str) -> list[Frame]:
-    return [Frame(root, r) for r in lock["splits"][split]["frames"]]
+    frames = [Frame(root, r) for r in lock["splits"][split]["frames"]]
+    return frames[:LIMIT] if LIMIT else frames
+
+
+DEVICE = "cuda"  # "cpu" only for --dry-run logic checks; CPU timings are never reported
+
+
+def on_cuda() -> bool:
+    return DEVICE == "cuda"
 
 
 def sync() -> None:
-    torch.cuda.synchronize()
+    if on_cuda():
+        torch.cuda.synchronize()
+
+
+def reset_peak() -> None:
+    if on_cuda():
+        reset_peak()
+
+
+def peak_gib() -> float | None:
+    return torch.cuda.max_memory_allocated() / 2**30 if on_cuda() else None
 
 
 def timed(fn: Callable[[], Any]) -> tuple[Any, float]:
@@ -100,7 +123,7 @@ def timed(fn: Callable[[], Any]) -> tuple[Any, float]:
 
 
 def run_depth(depth: np.ndarray, cam: Camera, cfg: DepthBaselineConfig) -> DepthBaselineOutput:
-    d = torch.from_numpy(depth).to("cuda", non_blocking=False)
+    d = torch.from_numpy(depth).to(DEVICE)
     return segment_depth(d, cam, cfg)
 
 
@@ -143,7 +166,7 @@ def instance_records(frames: list[Frame], evals: list[FrameEval]) -> dict[str, l
 
 def base_record(lock_path: Path, lock: dict[str, Any]) -> dict[str, Any]:
     return {
-        "provenance": collect_provenance(use_gpu=True, repo_dir=str(REPO)),
+        "provenance": collect_provenance(use_gpu=on_cuda(), repo_dir=str(REPO)),
         "lock_file": str(lock_path.relative_to(REPO))
         if lock_path.is_relative_to(REPO)
         else str(lock_path),
@@ -176,12 +199,13 @@ def stage_tune(lock: dict[str, Any], root: Path, out: Path, lock_path: Path) -> 
     cache = []
     for fr in frames:
         gm, regs, cents, ign, _ = fr.gt()
-        g = torch.from_numpy(np.stack(gm)).to("cuda") if gm else None
-        ig = torch.from_numpy(np.any(np.stack(ign), 0)).to("cuda") if ign else None
-        cache.append((fr, torch.from_numpy(fr.depth()).to("cuda"), g, regs, cents, ig))
+        g = torch.from_numpy(np.stack(gm)).to(DEVICE) if gm else None
+        ig = torch.from_numpy(np.any(np.stack(ign), 0)).to(DEVICE) if ign else None
+        cache.append((fr, torch.from_numpy(fr.depth()).to(DEVICE), g, regs, cents, ig))
     results = []
     t0 = time.perf_counter()
-    for ci, cfg in enumerate(grid_configs()):
+    configs = list(grid_configs())
+    for ci, cfg in enumerate(configs[:GRID_LIMIT] if GRID_LIMIT else configs):
         evals: list[FrameEval] = []
         for fr, d, g, regs, _cents, ig in cache:
             o = segment_depth(d, fr.cam, cfg)
@@ -274,7 +298,7 @@ def stage_depth(lock: dict[str, Any], root: Path, out: Path, lock_path: Path) ->
     for fr in warm:
         run_depth(fr.depth(), fr.cam, cfg)
     sync()
-    torch.cuda.reset_peak_memory_stats()
+    reset_peak()
     times, evals, iters = [], [], []
     for i, fr in enumerate(frames):
         depth = fr.depth()
@@ -286,7 +310,7 @@ def stage_depth(lock: dict[str, Any], root: Path, out: Path, lock_path: Path) ->
         )
         if i % 100 == 0:
             print(f"depth {i}/{len(frames)} {ms:.2f} ms", flush=True)
-    peak = torch.cuda.max_memory_allocated() / 2**30
+    peak = peak_gib()
     rec = base_record(lock_path, lock)
     rec.update(
         {
@@ -297,7 +321,9 @@ def stage_depth(lock: dict[str, Any], root: Path, out: Path, lock_path: Path) ->
             "timing_scope": "host depth array -> H2D copy -> plane, height map, components, "
             "regrowth; "
             "masks stay on GPU (D2H and evaluation excluded)",
-            "latency": latency_summary(times, warmup=len(warm), peak_vram_gib=round(peak, 4)),
+            "latency": latency_summary(
+                times, warmup=len(warm), peak_vram_gib=None if peak is None else round(peak, 4)
+            ),
             "cc_iterations": {"median": float(np.median(iters)), "max": int(np.max(iters))},
             "metrics": aggregate(evals),
         }
@@ -318,7 +344,7 @@ def load_sam2() -> tuple[Any, dict[str, Any]]:
     digest = sha256_file(ckpt)
     if digest != SAM2_CKPT_SHA256:
         raise RuntimeError(f"SAM 2.1 checkpoint SHA-256 mismatch: {digest}")
-    model = build_sam2(SAM2_CONFIG, ckpt, device="cuda")
+    model = build_sam2(SAM2_CONFIG, ckpt, device=DEVICE)
     import sam2
 
     info = {
@@ -337,7 +363,7 @@ def load_sam2() -> tuple[Any, dict[str, Any]]:
     return model, info
 
 
-def stage_teacher(lock: dict[str, Any], root: Path, out: Path, lock_path: Path, limit: int) -> None:
+def stage_teacher(lock: dict[str, Any], root: Path, out: Path, lock_path: Path) -> None:
     from sam2.sam2_image_predictor import SAM2ImagePredictor
 
     from rgbd_lab.baselines.teacher_sam2 import (
@@ -360,8 +386,6 @@ def stage_teacher(lock: dict[str, Any], root: Path, out: Path, lock_path: Path, 
     predictor = SAM2ImagePredictor(model)
     warm = load_frames(lock, root, "val_tune")[:MIN_WARMUP]
     frames = load_frames(lock, root, "test_eval")
-    if limit:
-        frames = frames[:limit]
 
     # Pass A: automatic mask generation + depth filter.
     def amg_pipeline(
@@ -376,7 +400,7 @@ def stage_teacher(lock: dict[str, Any], root: Path, out: Path, lock_path: Path, 
     for fr in warm:
         amg_pipeline(fr.rgb(), fr.depth(), fr.cam)
     sync()
-    torch.cuda.reset_peak_memory_stats()
+    reset_peak()
     t_amg, ev_amg, n_raw = [], [], []
     for i, fr in enumerate(frames):
         rgb, depth = fr.rgb(), fr.depth()
@@ -386,7 +410,7 @@ def stage_teacher(lock: dict[str, Any], root: Path, out: Path, lock_path: Path, 
         ev_amg.append(eval_frame(fr, masks, scores, depth))
         if i % 50 == 0:
             print(f"amg {i}/{len(frames)} {ms:.1f} ms n={len(masks)}", flush=True)
-    peak_amg = torch.cuda.max_memory_allocated() / 2**30
+    peak_amg = peak_gib()
 
     # Pass B: shared image embedding, depth-proposal prompts and GT-box oracle prompts.
     def encode(rgb: np.ndarray) -> None:
@@ -404,7 +428,7 @@ def stage_teacher(lock: dict[str, Any], root: Path, out: Path, lock_path: Path, 
         b, p = prompt_points_from_masks(o.masks.cpu().numpy())
         decode(b, p)
     sync()
-    torch.cuda.reset_peak_memory_stats()
+    reset_peak()
     t_dep, t_enc, t_dec_d, t_dec_g = [], [], [], []
     ev_dp, ev_gt = [], []
     for i, fr in enumerate(frames):
@@ -433,7 +457,7 @@ def stage_teacher(lock: dict[str, Any], root: Path, out: Path, lock_path: Path, 
         ev_gt.append(eval_frame(fr, m_g, s_g, depth))
         if i % 100 == 0:
             print(f"prompted {i}/{len(frames)} enc {ms_enc:.1f} ms", flush=True)
-    peak_b = torch.cuda.max_memory_allocated() / 2**30
+    peak_b = peak_gib()
     a_dep, a_enc = np.array(t_dep), np.array(t_enc)
     variants = [
         (
@@ -476,7 +500,9 @@ def stage_teacher(lock: dict[str, Any], root: Path, out: Path, lock_path: Path, 
                 "teacher": info,
                 "config": cfgs,
                 "timing_scope": scope,
-                "latency": latency_summary(times, warmup=len(warm), peak_vram_gib=round(peak, 4)),
+                "latency": latency_summary(
+                    times, warmup=len(warm), peak_vram_gib=None if peak is None else round(peak, 4)
+                ),
                 "metrics": aggregate(evals),
                 "n_frames_evaluated": len(frames),
             }
@@ -500,8 +526,14 @@ def main() -> None:
     ap.add_argument("--lock", default=str(REPO / "benchmarks/frozen/rgbd-eval-v1.lock.json"))
     ap.add_argument("--root", default="/content/data/tless")
     ap.add_argument("--out", default="/content/out/r0")
-    ap.add_argument("--limit", type=int, default=0, help="debug: only the first N test frames")
+    ap.add_argument("--limit", type=int, default=0, help="debug: first N frames per split")
+    ap.add_argument("--grid-limit", type=int, default=0, help="debug: first N tuning configs")
+    ap.add_argument("--device", default="cuda", choices=["cuda", "cpu"])
     args = ap.parse_args()
+    global DEVICE, LIMIT, GRID_LIMIT
+    DEVICE, LIMIT, GRID_LIMIT = args.device, args.limit, args.grid_limit
+    if DEVICE == "cpu":
+        print("CPU DRY RUN: logic check only, timings are not evidence", flush=True)
     lock_path = Path(args.lock).resolve()
     lock = json.loads(lock_path.read_text())
     root, out = Path(args.root), Path(args.out)
@@ -511,7 +543,7 @@ def main() -> None:
     elif args.stage == "depth":
         stage_depth(lock, root, out, lock_path)
     else:
-        stage_teacher(lock, root, out, lock_path, args.limit)
+        stage_teacher(lock, root, out, lock_path)
     print(f"STAGE_DONE {args.stage} {time.perf_counter() - t0:.0f}s", flush=True)
 
 

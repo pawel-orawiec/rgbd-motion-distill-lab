@@ -94,3 +94,20 @@ def test_invalid_depth_is_never_foreground_and_deterministic() -> None:
     b = segment_depth(depth, CAM, cfg)
     assert torch.equal(a.masks, b.masks)
     assert not bool(a.masks[:, 0:10, :].any())
+
+
+def test_enclosed_insert_is_merged_into_host_but_neighbours_are_not() -> None:
+    depth = tilted_plane_depth(0.0)
+    depth = add_box(depth, 20, 70, 20, 80, 50.0)  # host: 50 mm tall
+    depth = add_box(depth, 35, 55, 40, 60, -28.0)  # insert sunk 28 mm inside the host (22 mm)
+    depth = add_box(depth, 20, 70, 100, 140, 40.0)  # separate neighbour on the floor
+    base = DepthBaselineConfig(min_core_px=20, erode_px=1, grow_iters=3)
+    off = segment_depth(depth, CAM, base)
+    on = segment_depth(
+        depth, CAM, DepthBaselineConfig(**{**base.as_dict(), "merge_enclosed": True})
+    )
+    assert off.masks.shape[0] == 3  # host, insert, neighbour
+    assert on.masks.shape[0] == 2
+    host = on.masks[on.masks[:, 45, 50]][0]
+    assert bool(host[45, 50]) and bool(host[25, 25])  # insert and host share one mask
+    assert not bool(host[45, 120])
