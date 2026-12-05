@@ -108,3 +108,15 @@ The `loggers` extra (wandb, mlflow, clearml) and the `cuda` extra (transformer-e
 | roboflow | Apache-2.0 | PyPI |
 
 Exact installed versions are written to a pip freeze file next to each R2 artifact on the VM.
+
+The default training augmentation (horizontal flip) runs through `albumentations`, from RF-DETR's
+`augment` extra. That needs these packages, also checked on PyPI metadata on 2026-12-05:
+
+| Package | Licence | Note |
+|---|---|---|
+| albumentations (pinned `==2.0.8`) | MIT | The last release of the original package. Never `albumentationsx`, which is AGPL-3.0 or commercial. |
+| albucore (`==0.0.24`, pinned by the above) | MIT | |
+| simsimd, stringzilla (albucore dependencies) | Apache-2.0 | |
+| opencv-python-headless | Apache-2.0 | |
+| pyarrow (vernier dependency) | Apache-2.0 | |
+| kornia (not installed: GPU augmentation stays off) | Apache-2.0 | |

@@ -101,3 +101,12 @@ Each arm gets K = 4 samples per `train_distill` frame (20,160 samples). Both arm
 - 2026-12-05 decision (provisional, draft brief rgbd-r2): GT instances below the lockfile's visibility rule (`visib_fract` < 0.1, the R0 `valid` flag) are COCO `iscrowd` ignore regions, in validation and in `student_gt_ref` training. This keeps the R0 evaluator's semantics. Teacher labels have no visibility information, so all of them are instances.
 - 2026-12-05 finding: CPU check with the real pinned Nano checkpoint (`a44613a4…`). After widening the stem with zeros and loading it with `num_channels=4`, the model gives the same 3 detections as the 3-channel model on a real `val_tune` RGBA frame: box difference 0.0 px, masks identical. RF-DETR normalises the extra channel with the cycled ImageNet R statistics (mean 0.485, std 0.229).
 - 2026-12-05 finding: CPU dry run of `benchmarks/colab/r2_data.py --stage build` on 6 local `val_tune` frames: 12 images, 36 instances, about 0.4 s per image on the CPU, platform recorded as `cpu_reference`. Overlays checked by eye: GT masks sit on the parts and the height channel shows them. The Teacher stages need SAM 2 on the VM; they reuse the R0 Teacher code unchanged.
+- 2026-12-05 decision (provisional, draft brief rgbd-r2): The shared training settings are fixed in `benchmarks/colab/r2_train.py` (`TRAIN`):
+  - 12 epochs, batch 16, lr 1e-4 (encoder 1.5e-4), weight decay 1e-4, seed 0, EMA on;
+  - the vendor's default augmentation (horizontal flip and multi-scale resize, geometric only, so all 4 channels move together);
+  - `run_test` off, no early stopping.
+
+  12 epochs over 20,160 samples is about 15k steps per arm. If the first arm's first epoch projects the three arms past the 45-unit Phase 2 estimate, the run stops and asks. Epochs are never changed per arm.
+- 2026-12-05 finding: CPU smoke test of the vendor trainer on 8 synthetic RGBA images, with the training extras installed outside the project environment (`/data/rgbd-motion-distill-lab/train-site`, `uv.lock` unchanged):
+  - The pipeline works end to end: 4-channel PNG, RLE masks, an `iscrowd` region, best-checkpoint selection, and `metrics.csv`. The height filter receives gradient.
+  - With EMA on, the vendor scores only the EMA weights; the regular-weight columns repeat the EMA values. The summary therefore reads the selected checkpoint's own `global_step` and `best_total_source` rather than re-deriving the choice.
