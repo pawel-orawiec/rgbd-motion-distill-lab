@@ -36,7 +36,8 @@ cp "$RUNS/widened_checkpoint.json" "$OUT/"
 for ARM in student_static student_motion_aware student_gt_ref; do
   if [[ ! -f "$RUNS/$ARM/run_meta.json" ]]; then
     rm -rf "${RUNS:?}/$ARM"
-    python3 -u benchmarks/colab/r2_train.py --stage train --arm "$ARM" --data "$DATA" --out "$RUNS"
+    python3 -u benchmarks/colab/r2_train.py --stage train --arm "$ARM" --data "$DATA" --out "$RUNS" \
+      --budget-hours-per-arm "${TRAIN_BUDGET_H:-1.5}"
   fi
   python3 -u benchmarks/colab/r2_train.py --stage summarise --arm "$ARM" --data "$DATA" \
     --out "$RUNS" --artifacts "$OUT"
