@@ -77,3 +77,40 @@ def test_method_report_structure_and_h1() -> None:
 def test_timing_samples_skip_static() -> None:
     lines = [_line(i) for i in range(3)]
     assert timing_samples(lines, "unwarp", ["per_row", "static"]) == [2.0, 2.0, 2.0]
+
+
+def _fe_hits(frame: str, scene: str, n_match: int, n_fp: int) -> FrameEval:
+    """3 GT; ``n_match`` matched predictions plus ``n_fp`` background predictions."""
+    n_pred = n_match + n_fp
+    iou = np.zeros((n_pred, 3))
+    for p in range(n_match):
+        iou[p, p] = 0.9
+    return FrameEval(
+        scene=scene,
+        frame=frame,
+        n_gt=3,
+        n_pred=n_pred,
+        gt_regimes=["isolated"] * 3,
+        scores=[0.9] * n_pred,
+        iou=iou,
+        ignore_ioa=[0.0] * n_pred,
+        matches={0.5: [(p, p) for p in range(n_match)]},
+        centroid_err_mm=[1.0] * 3,
+        centroid_err_vec_mm=[[1.0, 0.0, 0.0]] * 3,
+    )
+
+
+def test_paired_f1_comparison() -> None:
+    from rgbd_lab.stress.metrics import paired_f1_comparison
+
+    frames = [(f"{s:06d}/{i:06d}", f"{s:06d}") for s in range(4) for i in range(3)]
+    a = [_fe_hits(f, s, 3, 0) for f, s in frames]  # perfect
+    b = [_fe_hits(f, s, 2, 1) for f, s in frames]  # tp 2, fp 1, fn 1 per frame
+    r = paired_f1_comparison(a, b, n_boot=200)
+    assert r["f1_a"] == 1.0 and math.isclose(r["f1_b"], 4 / 6)
+    d = r["diff"]
+    assert math.isclose(d["point"], 1 / 3) and d["n_clusters"] == 4 and d["n_frames"] == 12
+    assert math.isclose(d["ci95_low"], 1 / 3) and math.isclose(d["ci95_high"], 1 / 3)
+    assert paired_f1_comparison(b, a, n_boot=50)["diff"]["point"] < 0
+    with pytest.raises(ValueError):
+        paired_f1_comparison(a, b[::-1])

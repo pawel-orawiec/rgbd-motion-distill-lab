@@ -68,7 +68,16 @@ Each arm gets K = 4 samples per `train_distill` frame (20,160 samples). Both arm
   - `student − depth_geometric`;
   - `student − Teacher`.
 - **Latency.** Rule-1 batch-1 latency on `colab_l4_sm89`.
-- **Verdicts.** H2 and H3 are stated as supported or falsified with these numbers.
+- **Thresholds.** Each arm's score threshold is chosen on the validation set: overall F1@0.5, grid 0.05–0.90, ties to the lower value. The checkpoints are then frozen by SHA-256 in `val_students.json`. `benchmarks/colab/r2_eval.py --stage sweep` refuses to score `test_eval` for any other set of checkpoints (`test_eval_marker.json`).
+- **Verdict rules, fixed 2026-12-05 before any student is trained** (`src/rgbd_lab/distill/scoring.py`):
+  - **H2.** Judged on `student_static` in the static `test_eval` cell against the depth baseline. It is supported only if all three hold:
+    1. the touching-part F1@0.5 gain has a paired scene-bootstrap CI95 low > 0;
+    2. the student's isolated − touching F1 gap is at most half of the depth baseline's;
+    3. the paired vs-GT centroid p95 difference has CI95 high < 1 mm.
+
+    The 3 mm absolute budget is reported but is not part of the verdict, because R1 showed the GT floor is above it for every method.
+  - **H3.** `student_motion_aware − student_static` under mode `none`, pooled over the six cells at 150–250 mm/s. It is supported only if the paired F1@0.5 difference has CI95 low > 0 *and* the paired vs-GT centroid p95 difference has CI95 high < 0. The same test under `per_row` is reported as a secondary result.
+- **Verdicts.** H2 and H3 are stated as supported or falsified by these rules.
 
 ## 7. Budget estimate (Colab units)
 
@@ -110,3 +119,6 @@ Each arm gets K = 4 samples per `train_distill` frame (20,160 samples). Both arm
 - 2026-12-05 finding: CPU smoke test of the vendor trainer on 8 synthetic RGBA images, with the training extras installed outside the project environment (`/data/rgbd-motion-distill-lab/train-site`, `uv.lock` unchanged):
   - The pipeline works end to end: 4-channel PNG, RLE masks, an `iscrowd` region, best-checkpoint selection, and `metrics.csv`. The height filter receives gradient.
   - With EMA on, the vendor scores only the EMA weights; the regular-weight columns repeat the EMA values. The summary therefore reads the selected checkpoint's own `global_step` and `best_total_source` rather than re-deriving the choice.
+- 2026-12-05 decision (provisional, draft brief rgbd-r2): The H2 and H3 rules above were fixed in code and tests before any training, the same way H1 was in R1. H2 is judged on `student_static`, because H2 concerns clutter rather than motion. Pairing against the depth baseline and the depth-prompted Teacher reuses the R1 per-frame sweep (`/data/rgbd-motion-distill-lab/r1/r1_sweep.jsonl`, checked against its committed SHA-256), so the baselines are not re-scored. The AMG Teacher has only R0 static aggregates and is compared unpaired.
+- 2026-12-05 decision (provisional, draft brief rgbd-r2): In the stress sweep, the student's height channel comes from the recorded global-shutter depth, the same depth R1 used for synthesis and correction. Mode `frame` is scored for every arm; it costs about a third more inference and saves choosing a "chosen" student before scoring.
+- 2026-12-05 finding: CPU dry runs of `r2_eval.py` `val`, `sweep` and `report`, on 6 and 2 local `val_tune` frames, with the zero-initialised pretrained Nano standing in for a trained student. `test_eval` was not read. Every stage ran end to end, with the platform recorded as `cpu_reference`. The stand-in's clean F1 on the 6 frames was 0.82 at threshold 0.30. Two identical checkpoints give an A/B difference of exactly 0 and H3 "falsified", which is the expected result.

@@ -18,7 +18,13 @@ import numpy as np
 from numpy.typing import NDArray
 
 from rgbd_lab.eval.bootstrap import paired_cluster_bootstrap, percentile_stat
-from rgbd_lab.eval.metrics import CENTROID_BUDGET_MM, REGIMES, FrameEval, centroid_stats
+from rgbd_lab.eval.metrics import (
+    CENTROID_BUDGET_MM,
+    REGIMES,
+    FrameEval,
+    centroid_stats,
+    frame_counts,
+)
 
 Reference = Literal["gt", "motion"]
 
@@ -137,4 +143,56 @@ def h1_verdict(
         "verdict": "supported" if supported else "falsified",
         "failing_cells": failing,
         "cells": rows,
+    }
+
+
+def _f1_of(counts: NDArray[np.int64]) -> float:
+    tp, fp, fn = (int(x) for x in counts.sum(axis=0))
+    d = 2 * tp + fp + fn
+    return 2 * tp / d if d else float("nan")
+
+
+def paired_f1_comparison(
+    a: Sequence[FrameEval],
+    b: Sequence[FrameEval],
+    *,
+    thr: float = 0.5,
+    group: str = "overall",
+    n_boot: int = 2000,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Difference ``F1(a) - F1(b)`` at IoU ``thr``, with a paired scene-cluster bootstrap.
+
+    ``a`` and ``b`` are two methods (or conditions) on the same frames in the same order. Each
+    replicate resamples whole scenes and recomputes both pooled F1 values on the same draw.
+    Positive values mean ``a`` is better.
+    """
+    if [f.frame for f in a] != [f.frame for f in b]:
+        raise ValueError("a and b must cover the same frames in the same order")
+    ca = np.array([[c.tp, c.fp, c.fn] for c in (frame_counts(f, thr)[group] for f in a)])
+    cb = np.array([[c.tp, c.fp, c.fn] for c in (frame_counts(f, thr)[group] for f in b)])
+    ca, cb = ca.reshape(-1, 3), cb.reshape(-1, 3)
+    labels = np.asarray([str(f.scene) for f in a])
+    uniq = np.unique(labels)
+    idx_by = [np.flatnonzero(labels == c) for c in uniq]
+    rng = np.random.default_rng(seed)
+    reps = np.empty(n_boot)
+    for r in range(n_boot):
+        pick = np.concatenate([idx_by[i] for i in rng.integers(0, len(idx_by), size=len(idx_by))])
+        reps[r] = _f1_of(ca[pick]) - _f1_of(cb[pick])
+    fa, fb = _f1_of(ca), _f1_of(cb)
+    return {
+        "group": group,
+        "iou": thr,
+        "f1_a": fa,
+        "f1_b": fb,
+        "diff": {
+            "point": fa - fb,
+            "ci95_low": float(np.nanpercentile(reps, 2.5)),
+            "ci95_high": float(np.nanpercentile(reps, 97.5)),
+            "n_frames": len(a),
+            "n_clusters": int(len(uniq)),
+            "n_boot": int(n_boot),
+            "seed": int(seed),
+        },
     }
