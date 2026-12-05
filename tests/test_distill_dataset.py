@@ -16,6 +16,7 @@ from rgbd_lab.distill.coco import rle_to_mask
 from rgbd_lab.distill.dataset import (
     ANN_FILE,
     ARMS,
+    SplitWriter,
     build_train_arm,
     build_valid,
     done_label_keys,
@@ -149,3 +150,24 @@ def test_build_all_arms_and_valid(tmp_path: Path) -> None:
     vimgs = json.loads((out / "valid" / ANN_FILE).read_text())["images"]
     assert [im["tag"] for im in vimgs] == ["clean", "m0", "clean", "m0"]
     assert all(im["speed_mm_s"] > 0 and not im["compensated"] for im in vimgs[1::2])
+
+
+def test_split_writer_threaded_matches_serial_and_raises(tmp_path: Path) -> None:
+    rng = np.random.default_rng(0)
+    imgs = [rng.integers(0, 255, (H, W, 4), dtype=np.uint8) for _ in range(5)]
+    m = np.zeros((H, W), bool)
+    m[2:9, 3:7] = True
+    out = {}
+    for workers in (0, 3):
+        w = SplitWriter(tmp_path / f"w{workers}", workers=workers, max_pending=2)
+        for i, im in enumerate(imgs):
+            w.add(f"{i}.png", im, [m])
+        out[workers] = w.close({})
+        for i, im in enumerate(imgs):
+            assert np.array_equal(np.asarray(Image.open(tmp_path / f"w{workers}" / f"{i}.png")), im)
+    assert out[0]["annotations_sha256"] == out[3]["annotations_sha256"]
+    assert sha256_file(tmp_path / "w0/3.png") == sha256_file(tmp_path / "w3/3.png")
+    bad = SplitWriter(tmp_path / "bad", workers=2)
+    bad.add("x.png", np.zeros((H, W, 5), np.uint8), [m])  # 5 channels: PIL cannot encode
+    with pytest.raises((TypeError, ValueError, OSError)):
+        bad.close({})

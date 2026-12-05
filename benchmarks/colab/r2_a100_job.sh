@@ -19,6 +19,21 @@ echo "scenes on this VM (train_distill + val_tune): ${SCENES}"
 [[ -f /content/out/fetch_log.json ]] || python3 -u benchmarks/colab/r0_fetch_data.py --scenes "${SCENES}"
 bash benchmarks/colab/r2_install.sh sam2
 python3 -m pip freeze > "$OUT/pip_freeze_a100.txt"
+if [[ -f /content/r2_labels.tgz && ! -f "$DATA/label_manifest.json" ]]; then
+  # Labels saved from an earlier VM of this gate: reuse them after checking every file's hash.
+  tar -xzf /content/r2_labels.tgz -C "$DATA"
+  python3 - "$DATA" <<'PY'
+import json, sys
+from pathlib import Path
+from rgbd_lab.data.bop import sha256_file
+root = Path(sys.argv[1])
+man = json.loads((root / "label_manifest.json").read_text())
+bad = [f for f, h in man["files"].items() if sha256_file(root / f) != h]
+if bad or len(man["files"]) != len(list((root / "labels").glob("scene_*.jsonl"))):
+    sys.exit(f"reused labels do not match their manifest: {bad}")
+print("REUSED_LABELS", man["set_sha256"], man["n_frames"], flush=True)
+PY
+fi
 [[ -f "$DATA/teacher_choice_val.json" ]] || \
   python3 -u benchmarks/colab/r2_data.py --stage teacher_val --out "$DATA"
 cp "$DATA/teacher_choice_val.json" "$OUT/"
@@ -41,6 +56,8 @@ for ARM in student_static student_motion_aware student_gt_ref; do
   fi
   python3 -u benchmarks/colab/r2_train.py --stage summarise --arm "$ARM" --data "$DATA" \
     --out "$RUNS" --artifacts "$OUT"
+  tar -czf "/content/out/r2_ckpt_$ARM.tgz" -C "$RUNS" "$ARM/checkpoint_best_total.pth" \
+    "$ARM/run_meta.json" "$ARM/metrics.csv"
   echo "R2_TRAINED $ARM"
 done
 python3 -u benchmarks/colab/r2_eval.py --stage val --data "$DATA" --runs "$RUNS" --out "$OUT" \

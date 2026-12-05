@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import json
 import os
+from collections import deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
@@ -155,13 +157,37 @@ def label_manifest(root: Path, expected: Iterable[tuple[int, int]]) -> dict[str,
 
 
 class SplitWriter:
-    """Collects images and annotations of one COCO split folder."""
+    """Collects images and annotations of one COCO split folder.
 
-    def __init__(self, folder: Path) -> None:
+    PNG encoding runs on a small thread pool (Pillow releases the GIL while compressing), at
+    most ``max_pending`` images ahead of the caller; the files are byte-identical to a serial
+    write. ``close`` waits for every write and re-raises the first error.
+    """
+
+    def __init__(self, folder: Path, *, workers: int = 8, max_pending: int = 64) -> None:
         self.folder = folder
         folder.mkdir(parents=True, exist_ok=True)
         self.images: list[dict[str, Any]] = []
         self.annotations: list[dict[str, Any]] = []
+        self._pool = ThreadPoolExecutor(max_workers=workers) if workers > 0 else None
+        self._pending: deque[Future[None]] = deque()
+        self._max_pending = max_pending
+
+    def _write(self, dst: Path, image: NDArray[np.uint8]) -> None:
+        if self._pool is None:
+            save_png(dst, image)
+            return
+        self._pending.append(self._pool.submit(save_png, dst, image))
+        while len(self._pending) > self._max_pending:
+            self._pending.popleft().result()
+
+    def _drain(self) -> None:
+        try:
+            while self._pending:
+                self._pending.popleft().result()
+        finally:
+            if self._pool is not None:
+                self._pool.shutdown(wait=True, cancel_futures=True)
 
     def add(
         self,
@@ -180,7 +206,7 @@ class SplitWriter:
             os.symlink(os.path.relpath(image, self.folder), dst)
             h, w = Image.open(dst).size[::-1]
         else:
-            save_png(dst, image)
+            self._write(dst, image)
             h, w = image.shape[:2]
         image_id = len(self.images) + 1
         self.images.append(
@@ -191,6 +217,7 @@ class SplitWriter:
         )
 
     def close(self, info: Mapping[str, Any]) -> dict[str, Any]:
+        self._drain()
         ds = coco_dataset(self.images, self.annotations, dict(info))
         path = self.folder / ANN_FILE
         path.write_text(json.dumps(ds, separators=(",", ":")), encoding="utf-8")
