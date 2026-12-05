@@ -19,7 +19,9 @@ import argparse
 import csv
 import json
 import math
+import os
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -100,6 +102,12 @@ def stage_train(args: argparse.Namespace) -> None:
         resolution=RESOLUTION,
     )
     t0 = time.perf_counter()
+    if args.budget_hours_per_arm > 0:
+        threading.Thread(
+            target=_watchdog,
+            args=(run_dir, int(settings["epochs"]), args.budget_hours_per_arm, t0),
+            daemon=True,
+        ).start()
     model.train(
         dataset_dir=str(data),
         output_dir=str(run_dir),
@@ -117,6 +125,29 @@ def stage_train(args: argparse.Namespace) -> None:
     }
     (run_dir / "run_meta.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     print("TRAINED", arm.name, meta["wall_seconds"], flush=True)
+
+
+def _watchdog(run_dir: Path, epochs: int, budget_h: float, t0: float) -> None:
+    """Stop the run if the first epoch projects the arm past its share of the budget.
+
+    Spec R2 §5: the time to the first validation row (setup included, so the projection is
+    conservative) times the epoch count must stay within ``budget_h``; otherwise the job
+    writes ``BUDGET_STOP.json`` and exits so the owner can decide.
+    """
+    path = run_dir / "metrics.csv"
+    while True:
+        time.sleep(15)
+        if path.exists() and any(r["val"] for r in [read_curves(path)]):
+            break
+    first = time.perf_counter() - t0
+    projected_h = first * epochs / 3600.0
+    rec = {"first_epoch_s": round(first, 1), "epochs": epochs, "projected_h": projected_h}
+    print("EPOCH_TIME", json.dumps(rec), flush=True)
+    if projected_h > budget_h:
+        rec["budget_h"] = budget_h
+        (run_dir / "BUDGET_STOP.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
+        print("BUDGET_STOP", json.dumps(rec), flush=True)
+        os._exit(4)
 
 
 def read_curves(metrics_csv: Path) -> dict[str, list[dict[str, float]]]:
@@ -208,6 +239,12 @@ def main() -> None:
     ap.add_argument("--artifacts", default="/content/out/r2")
     ap.add_argument("--epochs", type=int, default=0, help="debug only: override epochs")
     ap.add_argument("--device", default="cuda", choices=["cuda", "cpu"])
+    ap.add_argument(
+        "--budget-hours-per-arm",
+        type=float,
+        default=1.5,
+        help="stop if the first epoch projects past this (0 = off); spec R2 §5",
+    )
     args = ap.parse_args()
     if args.stage != "prepare" and not args.arm:
         ap.error("--arm is required")
