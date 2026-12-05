@@ -1,6 +1,6 @@
 # Spec R2 — Teacher → RF-DETR-Seg Distillation and the Static vs. Motion-Aware A/B
 
-**Status:** Draft. This is provisional work under the draft Plan Brief `rgbd-r2`: CPU code, tests and dry runs only, with 0 Colab units until the brief is approved.
+**Status:** Active. Plan Brief `rgbd-r2` approved by the owner on 2026-12-05 (cap 120 Colab units).
 **Parent:** [`docs/IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md) Gate `R2` (hypotheses `H2`, `H3`); decision [`docs/adr/0002-motion-stress-and-compensation.md`](../adr/0002-motion-stress-and-compensation.md).
 **Frozen inputs:** `benchmarks/frozen/rgbd-eval-v1.lock.json`, `benchmarks/frozen/motion-stress-v1.lock.json`, physics in `src/rgbd_lab/physics/`, evaluator in `src/rgbd_lab/eval/`, R0/R1 evidence in `artifacts/r0/` and `artifacts/r1/`.
 
@@ -128,3 +128,4 @@ Each arm gets K = 4 samples per `train_distill` frame (20,160 samples). Both arm
   - `r2_install.sh` installs RF-DETR at the R1-pinned commit, plus the licence-checked training extras, with no dependencies, and fails if Colab's torch changes.
   - `r2_train.py` has a watchdog: if the first epoch projects an arm past 1.5 h (about 14 units on an A100), it stops with exit 4 and `BUDGET_STOP.json`. CPU-tested.
   - A Small size-rule result stops the job with exit 3 before any `test_eval` work, because Small training needs extra units.
+- 2026-12-05 decision: Brief `rgbd-r2` approved unchanged; the provisional decisions above stand.
