@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 import time
 from collections.abc import Callable
@@ -40,6 +41,7 @@ from rgbd_lab.distill.draws import draw_sample, render_rgbh  # noqa: E402
 from rgbd_lab.distill.frames import train_frames  # noqa: E402
 from rgbd_lab.distill.height import height_channel  # noqa: E402
 from rgbd_lab.distill.scoring import one_time_guard  # noqa: E402
+from rgbd_lab.edge.isolation import merge_lines, parity_stats, top_scores  # noqa: E402
 from rgbd_lab.edge.prep import (  # noqa: E402
     DEFAULT_ROW_ITERS,
     VENDOR_MEANS,
@@ -100,6 +102,12 @@ PIPELINE = {
     "variants that pass device_path_check; otherwise vendor predict() with its host copy",
     "not_timed": "copying full-resolution masks to the host for scoring",
 }
+ISOLATION = (
+    "one CUDA process per variant (--stage worker): variants built together in one process "
+    "changed each other's outputs (spec R3 decision log); the fingerprint is each variant's "
+    "top query scores on one fixed static val_tune frame, before warm-up, and its change after "
+    "the sweep"
+)
 BLOCK = 1024
 
 
@@ -550,54 +558,259 @@ def read_lines(path: Path) -> list[dict[str, Any]]:
     return [json.loads(s) for s in path.read_text().splitlines() if s.strip()]
 
 
-def numeric_parity(
-    variants: dict[str, Variant], frames: list[tuple[r0.Frame, dict[str, Any]]]
-) -> dict[str, Any]:
-    """Raw-output parity against ``fp32_eager`` on static frames (spec R3 §3)."""
-    ref = variants.get("fp32_eager")
-    if ref is None or ref.raw is None:
-        return {"error": "fp32_eager unavailable"}
-    dcfg = depth_cfg()
-    acc: dict[str, dict[str, list[float]]] = {}
+PARITY_NOTE = (
+    "raw outputs are per query and two-stage query selection can reorder queries under "
+    "BF16/FP8/INT8, so their element-wise max error mixes reordering with rounding; "
+    f"top_scores_max compares the sorted top-{TOP_K} query scores and is order-free; the "
+    "binding check is the task metrics (spec R3 §3)"
+)
+
+
+def raw_outputs(
+    v: Variant, frames: list[tuple[r0.Frame, dict[str, Any]]], dcfg: DepthBaselineConfig
+) -> list[list[np.ndarray]]:
+    """Raw network outputs on the first ``N_PARITY`` static frames (torch prep, vendor batch)."""
+    if v.raw is None:
+        return []
+    outs = []
     for fr, _ in frames[:N_PARITY]:
         depth = torch.from_numpy(fr.depth()).to(r0.DEVICE)
         rgb = torch.from_numpy(np.ascontiguousarray(fr.rgb())).to(r0.DEVICE)
         x = fused_prep(rgb, depth, fr.cam, plane_of(depth, fr.cam, dcfg), None)
-        batch = student_batch(x)
-        r = ref.raw(batch)
-        for n, v in variants.items():
-            if v.raw is None or n == "fp32_eager":
+        outs.append(v.raw(student_batch(x)))
+    return outs
+
+
+def fingerprint(
+    v: Variant, frame: tuple[r0.Frame, dict[str, Any]], dcfg: DepthBaselineConfig
+) -> list[float]:
+    """Top query scores on one fixed static frame: the variant's identity in this process."""
+    raw = raw_outputs(v, [frame], dcfg)
+    return [round(float(x), 7) for x in top_scores(raw[0][1], TOP_K)] if raw else []
+
+
+# ----------------------------------------------------------------------------- isolation
+# Several RF-DETR predictors built in one CUDA process interfere: on the L4 the outputs of
+# the FP32 variants depended on which variants were built before them, deterministically,
+# and one build order ended in "unspecified launch failure" (spec R3 decision log,
+# benchmarks/colab/r3_order_check.py). Every variant therefore runs in its own process
+# (``--stage worker``); the parent stages only merge the per-variant sweeps.
+
+WORKER_DIR = "workers"
+
+
+def _worker_files(out: Path, split: str, name: str) -> tuple[Path, Path]:
+    d = out / WORKER_DIR
+    d.mkdir(parents=True, exist_ok=True)
+    return d / f"{split}_{name}.jsonl", d / f"{split}_{name}.json"
+
+
+def _torch_prep_variants(split: str) -> tuple[str, ...]:
+    return ("bf16_eager", "fp32_vendor") if split == "val_tune" else ("bf16_eager",)
+
+
+def stage_worker(args: argparse.Namespace) -> None:
+    """One variant, one split, alone in this process: device-path check, fingerprint, raw
+    parity (``val_tune``), warm-up and the resumable frame sweep."""
+    lock, stress, lock_path = load_inputs(args)
+    root, out, work = Path(args.root), Path(args.out), Path(args.work)
+    ckpt, ck_sha = frozen_ckpt(args)
+    dcfg = depth_cfg()
+    if r0.on_cuda():
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+    n, split = args.variant, args.split
+    conds = VAL_CONDS if split == "val_tune" else TEST_CONDS
+    jl, js = _worker_files(out, split, n)
+    rec = r0.base_record(lock_path, lock)
+    rec.update({"stage": "worker", "split": split, "variant": n, "checkpoint_sha256": ck_sha})
+    calib = None
+    if n == "int8_qdq_onnx":
+        calib = np.load(work / "calib.npy")  # written by the parent stage (train_distill)
+    try:
+        v = build_variant(n, ckpt, work, calib)
+    except Exception as e:  # noqa: BLE001 - a failed variant is a reported result
+        rec["failed"] = f"{type(e).__name__}: {e}"[:500]
+        print(f"VARIANT_FAILED {n}: {rec['failed']}", flush=True)
+        r0.write(out / WORKER_DIR, js.name, rec)
+        return
+    print(f"VARIANT {n} built in {v.info['build_seconds']} s", flush=True)
+    warm = frames_for(lock, stress, root, "val_tune", 0)[:MIN_WARMUP]
+    device_check = device_path_check({n: v}, warm[:N_DEVICE_CHECK], stress, dcfg)[n]
+    fp_before = fingerprint(v, warm[0], dcfg)
+    parity = None
+    if split == "val_tune" and v.raw is not None:
+        par_frames = frames_for(lock, stress, root, "val_tune", args.limit)
+        raws = raw_outputs(v, par_frames, dcfg)
+        ref_file = work / "parity_ref_fp32_eager.npz"
+        if n == "fp32_eager":
+            arrays: dict[str, Any] = {
+                f"{i}_{j}": a for i, o in enumerate(raws) for j, a in enumerate(o)
+            }
+            np.savez(ref_file, **arrays)
+        elif ref_file.exists():
+            z = np.load(ref_file)
+            ref = [[z[f"{i}_{j}"] for j in range(3)] for i in range(len(raws))]
+            parity = parity_stats(ref, raws)
+    extra = n in _torch_prep_variants(split)
+    for fr, entry in warm:
+        depth_np = fr.depth()
+        for c in conditions(fr, entry, stress, conds[-1:]):
+            rgb_t, depth_t = upload(c, depth_np)
+            run_e2e(v, rgb_t, depth_t, fr.cam, c.est, dcfg, prep="triton")
+            if extra:
+                run_e2e(v, rgb_t, depth_t, fr.cam, c.est, dcfg, prep="torch")
+    r0.reset_peak()
+    frames = frames_for(lock, stress, root, split, args.limit)
+    done = {ln["frame"] for ln in read_lines(jl)}
+    t_start = time.perf_counter()
+    with open(jl, "a", encoding="utf-8") as fh:
+        for i, (fr, entry) in enumerate(frames):
+            if fr.key in done:
                 continue
-            o = v.raw(batch)
-            o_by_shape = {tuple(a.shape): a for a in o}
-            # Order-free check: two-stage query selection may reorder queries at low precision.
-            top_r = np.sort(1 / (1 + np.exp(-r[1].max(-1).ravel())))[::-1][:TOP_K]
-            b_log = o_by_shape.get(tuple(r[1].shape))
-            if b_log is not None:
-                top_o = np.sort(1 / (1 + np.exp(-b_log.max(-1).ravel())))[::-1][:TOP_K]
-                acc.setdefault(n, {}).setdefault("top_scores_max", []).append(
-                    float(np.abs(top_r - top_o).max())
-                )
-            for name, a in zip(("boxes", "logits", "mask_logits"), r, strict=True):
-                b = o_by_shape.get(tuple(a.shape))
-                if b is None:
-                    continue
-                d = np.abs(a - b)
-                s = acc.setdefault(n, {})
-                s.setdefault(f"{name}_max", []).append(float(d.max()))
-                s.setdefault(f"{name}_mean", []).append(float(d.mean()))
-    out: dict[str, Any] = {
-        n: {k: (max(vals) if k.endswith("_max") else float(np.mean(vals))) for k, vals in s.items()}
-        | {"n_frames": min(N_PARITY, len(frames))}
-        for n, s in acc.items()
-    }
-    out["note"] = (
-        "raw outputs are per query and two-stage query selection can reorder queries under "
-        f"BF16/FP8/INT8, so their element-wise max error mixes reordering with rounding; "
-        f"top_scores_max compares the sorted top-{TOP_K} query scores and is order-free; the "
-        "binding check is the task metrics (spec R3 §3)"
+            depth_np = fr.depth()
+            line: dict[str, Any] = {"frame": fr.key, "scene": fr.scene, "evals": {n: {}}, "ms": {}}
+            for c in conditions(fr, entry, stress, conds):
+                rgb_t, depth_t = upload(c, depth_np)
+                (m, s), st = run_e2e(v, rgb_t, depth_t, fr.cam, c.est, dcfg, prep="triton")
+                line["evals"][n][c.key] = r0.eval_frame(fr, m, s, depth_np).to_dict()
+                ms: dict[str, Any] = {n: st}
+                if extra:
+                    _, st2 = run_e2e(v, rgb_t, depth_t, fr.cam, c.est, dcfg, prep="torch")
+                    ms[f"{n}+torch_prep"] = st2
+                line["ms"][c.key] = ms
+            fh.write(json.dumps(line, allow_nan=True) + "\n")
+            fh.flush()
+            if i % 50 == 0:
+                rate = (time.perf_counter() - t_start) / (i + 1)
+                print(f"{split} {n} {i}/{len(frames)} {rate:.2f} s/frame", flush=True)
+    peak = r0.peak_gib()
+    fp_after = fingerprint(v, warm[0], dcfg)
+    diff = max((abs(a - b) for a, b in zip(fp_before, fp_after, strict=True)), default=0.0)
+    rec.update(
+        {
+            "info": v.info,
+            "device_path_check": device_check,
+            "device_path": v.device_path,
+            "fingerprint": {
+                "frame": warm[0][0].key,
+                "top_scores": fp_before,
+                "max_abs_change_after_sweep": diff,
+            },
+            "parity_vs_fp32_eager": parity,
+            "n_lines": len(read_lines(jl)),
+            "warmup_frames": len(warm),
+            "peak_vram_gib": None if peak is None else round(peak, 4),
+            "sweep_file": jl.name,
+            "sweep_file_sha256": sha256_file(jl),
+        }
     )
-    return out
+    r0.write(out / WORKER_DIR, js.name, rec)
+    print(f"WORKER_DONE {split} {n} fingerprint_change={diff:.3g}", flush=True)
+
+
+def run_workers(
+    args: argparse.Namespace, split: str, names: list[str]
+) -> tuple[dict[str, dict[str, Any]], dict[str, list[dict[str, Any]]], dict[str, str]]:
+    """Run every variant in its own process (``fp32_eager`` first: it writes the raw-parity
+    reference). A worker whose process dies is started once more; it resumes its sweep."""
+    out = Path(args.out)
+    order = sorted(names, key=lambda n: (n != "fp32_eager", VARIANTS.index(n)))
+    infos: dict[str, dict[str, Any]] = {}
+    lines: dict[str, list[dict[str, Any]]] = {}
+    failed: dict[str, str] = {}
+    for n in order:
+        jl, js = _worker_files(out, split, n)
+        rc = 0
+        for attempt in (1, 2):
+            if js.exists():
+                break
+            cmd = [sys.executable, "-u", __file__, "--stage", "worker", "--split", split]
+            cmd += ["--variant", n, "--limit", str(args.limit), "--device", args.device]
+            for k in ("root", "out", "work", "runs", "lock", "stress_lock"):
+                cmd += [f"--{k.replace('_', '-')}", str(getattr(args, k))]
+            rc = subprocess.call(cmd)
+            print(f"WORKER {split} {n} attempt {attempt} exit {rc}", flush=True)
+        if not js.exists():
+            failed[n] = f"worker process ended without a result (exit {rc}, two attempts)"
+            continue
+        rec = json.loads(js.read_text())
+        if rec.get("failed"):
+            failed[n] = rec["failed"]
+            continue
+        infos[n], lines[n] = rec, read_lines(jl)
+    return infos, lines, failed
+
+
+def write_lines(path: Path, lines: list[dict[str, Any]]) -> None:
+    with open(path, "w", encoding="utf-8") as fh:
+        for ln in lines:
+            fh.write(json.dumps(ln, allow_nan=True) + "\n")
+
+
+def kernel_sweep(
+    frames: list[tuple[r0.Frame, dict[str, Any]]],
+    warm: list[tuple[r0.Frame, dict[str, Any]]],
+    stress: dict[str, Any],
+    dcfg: DepthBaselineConfig,
+    path: Path,
+) -> list[dict[str, Any]]:
+    """Model-free part of the val stage: kernel parity and the three pre-processing paths."""
+    for fr, entry in warm:  # compile the kernel and warm every path, untimed
+        depth_np = fr.depth()
+        for c in conditions(fr, entry, stress, VAL_CONDS[-1:]):
+            rgb_t, depth_t = upload(c, depth_np)
+            plane = plane_of(depth_t, fr.cam, dcfg)
+            fused_prep(rgb_t, depth_t, fr.cam, plane, c.est)
+            triton_prep(rgb_t, depth_t, fr.cam, plane, c.est)
+            r2_prep(c.rgb, depth_np, fr.cam, c.est, c.true, dcfg)
+    done = {ln["frame"] for ln in read_lines(path)}
+    with open(path, "a", encoding="utf-8") as fh:
+        for fr, entry in frames:
+            if fr.key in done:
+                continue
+            depth_np = fr.depth()
+            line: dict[str, Any] = {"frame": fr.key, "scene": fr.scene, "kernel": {}, "ms": {}}
+            for c in conditions(fr, entry, stress, VAL_CONDS):
+                t_up = _now()
+                rgb_t, depth_t = upload(c, depth_np)
+                t_up = (_now() - t_up) * 1e3
+                plane = plane_of(depth_t, fr.cam, dcfg)
+                t0 = _now()
+                ref = fused_prep(rgb_t, depth_t, fr.cam, plane, c.est)
+                t1 = _now()
+                tri = triton_prep(rgb_t, depth_t, fr.cam, plane, c.est)
+                t2 = _now()
+                r2x = r2_prep(c.rgb, depth_np, fr.cam, c.est, c.true, dcfg)
+                t3 = _now()
+                d_ref = (tri.to(torch.int16) - ref.to(torch.int16)).abs()
+                r2t = torch.from_numpy(r2x).permute(2, 0, 1).to(r0.DEVICE).to(torch.int16)
+                d_r2 = (tri.to(torch.int16) - r2t).abs()
+                line["kernel"][c.key] = {
+                    "parity": kernel_parity(
+                        tri,
+                        triton_prep(rgb_t, depth_t, fr.cam, plane, c.est, levels=True),
+                        fused_prep_levels(rgb_t, depth_t, fr.cam, plane, c.est),
+                        VENDOR_MEANS,
+                        VENDOR_STDS,
+                    ),
+                    "max_level_diff_vs_ref": float(d_ref.max()),
+                    "frac_diff_vs_ref": float((d_ref > 0).float().mean()),
+                    "max_level_diff_vs_r2": float(d_r2.max()),
+                    "frac_diff_vs_r2": float((d_r2 > 0).float().mean()),
+                    "norm_max_abs_vs_ref": float(
+                        (student_batch(tri) - student_batch(ref)).abs().max()
+                    ),
+                }
+                line["ms"][c.key] = {
+                    "prep_torch": (t1 - t0) * 1e3,
+                    "prep_triton": (t2 - t1) * 1e3,
+                    "prep_r2_path": (t3 - t2) * 1e3,
+                    "upload": t_up,
+                }
+            fh.write(json.dumps(line, allow_nan=True) + "\n")
+            fh.flush()
+    return read_lines(path)
 
 
 # ----------------------------------------------------------------------------- val stage
@@ -631,92 +844,21 @@ def stage_val(args: argparse.Namespace) -> None:
         }
         if not cached.exists():
             np.save(cached, calib)
-    variants, failed = build_all(names, ckpt, work, calib)
     frames = frames_for(lock, stress, root, "val_tune", args.limit)
-
-    # Warm-up (val_tune frames, not timed): every path and variant.
     warm = frames[: min(MIN_WARMUP, len(frames))]
-    device_check = device_path_check(variants, warm[:N_DEVICE_CHECK], stress, dcfg)
-    for fr, entry in warm:
-        depth_np = fr.depth()
-        for c in conditions(fr, entry, stress, VAL_CONDS[-1:]):
-            rgb_t, depth_t = upload(c, depth_np)
-            for v in variants.values():
-                run_e2e(v, rgb_t, depth_t, fr.cam, c.est, dcfg, prep="triton")
-            for n in ("bf16_eager", "fp32_vendor"):
-                if n in variants:
-                    run_e2e(variants[n], rgb_t, depth_t, fr.cam, c.est, dcfg, prep="torch")
-    r0.reset_peak()
-
+    klines = kernel_sweep(frames, warm, stress, dcfg, out / "r3_val_kernel.jsonl")
+    infos, per_variant, failed = run_workers(args, "val_tune", names)
+    lines = merge_lines(klines, per_variant)
     sweep = out / "r3_val.jsonl"
-    done = {ln["frame"] for ln in read_lines(sweep)}
-    t_start = time.perf_counter()
-    with open(sweep, "a", encoding="utf-8") as fh:
-        for i, (fr, entry) in enumerate(frames):
-            if fr.key in done:
-                continue
-            depth_np = fr.depth()
-            line: dict[str, Any] = {"frame": fr.key, "scene": fr.scene, "evals": {}, "ms": {}}
-            for c in conditions(fr, entry, stress, VAL_CONDS):
-                t_up = _now()
-                rgb_t, depth_t = upload(c, depth_np)
-                t_up = (_now() - t_up) * 1e3
-                plane = plane_of(depth_t, fr.cam, dcfg)
-                # Stage profile of the three pre-processing paths.
-                t0 = _now()
-                ref = fused_prep(rgb_t, depth_t, fr.cam, plane, c.est)
-                t1 = _now()
-                tri = triton_prep(rgb_t, depth_t, fr.cam, plane, c.est)
-                t2 = _now()
-                r2x = r2_prep(c.rgb, depth_np, fr.cam, c.est, c.true, dcfg)
-                t3 = _now()
-                d_ref = (tri.to(torch.int16) - ref.to(torch.int16)).abs()
-                r2t = torch.from_numpy(r2x).permute(2, 0, 1).to(r0.DEVICE).to(torch.int16)
-                d_r2 = (tri.to(torch.int16) - r2t).abs()
-                line.setdefault("kernel", {})[c.key] = {
-                    "parity": kernel_parity(
-                        tri,
-                        triton_prep(rgb_t, depth_t, fr.cam, plane, c.est, levels=True),
-                        fused_prep_levels(rgb_t, depth_t, fr.cam, plane, c.est),
-                        VENDOR_MEANS,
-                        VENDOR_STDS,
-                    ),
-                    "max_level_diff_vs_ref": float(d_ref.max()),
-                    "frac_diff_vs_ref": float((d_ref > 0).float().mean()),
-                    "max_level_diff_vs_r2": float(d_r2.max()),
-                    "frac_diff_vs_r2": float((d_r2 > 0).float().mean()),
-                    "norm_max_abs_vs_ref": float(
-                        (student_batch(tri) - student_batch(ref)).abs().max()
-                    ),
-                }
-                ms: dict[str, Any] = {
-                    "prep_torch": (t1 - t0) * 1e3,
-                    "prep_triton": (t2 - t1) * 1e3,
-                    "prep_r2_path": (t3 - t2) * 1e3,
-                    "upload": t_up,
-                }
-                for n, v in variants.items():
-                    (m, s), st = run_e2e(v, rgb_t, depth_t, fr.cam, c.est, dcfg, prep="triton")
-                    ms[n] = st
-                    line["evals"].setdefault(n, {})[c.key] = r0.eval_frame(
-                        fr, m, s, depth_np
-                    ).to_dict()
-                for n in ("bf16_eager", "fp32_vendor"):
-                    if n in variants:
-                        _, st = run_e2e(
-                            variants[n], rgb_t, depth_t, fr.cam, c.est, dcfg, prep="torch"
-                        )
-                        ms[f"{n}+torch_prep"] = st
-                line["ms"][c.key] = ms
-            fh.write(json.dumps(line, allow_nan=True) + "\n")
-            fh.flush()
-            if i % 25 == 0:
-                rate = (time.perf_counter() - t_start) / (i + 1)
-                print(f"val {i}/{len(frames)} {rate:.1f} s/frame", flush=True)
-    peak = r0.peak_gib()
-    lines = read_lines(sweep)
-    if not args.limit and sorted(ln["frame"] for ln in lines) != sorted(fr.key for fr, _ in frames):
+    write_lines(sweep, lines)
+    want = sorted(fr.key for fr, _ in frames)
+    for n, vl in per_variant.items():
+        if sorted(ln["frame"] for ln in vl) != want:
+            raise SystemExit(f"val sweep of {n} does not cover exactly the val_tune frames")
+    if sorted(ln["frame"] for ln in lines) != want:
         raise SystemExit("val sweep does not cover exactly the val_tune frames")
+    peaks = [i["peak_vram_gib"] for i in infos.values() if i.get("peak_vram_gib") is not None]
+    peak = max(peaks) if peaks else None
 
     # Accuracy per variant against both references, per condition.
     conds = [f"{c}/{m}" for c, m in VAL_CONDS]
@@ -733,10 +875,10 @@ def stage_val(args: argparse.Namespace) -> None:
     }
     kp_runs = [k["parity"] for k in kstats]
     accuracy: dict[str, Any] = {}
-    for n in variants:
+    for n in infos:
         accuracy[n] = {}
         for ref_name in REFERENCES:
-            if ref_name not in variants:
+            if ref_name not in infos:
                 continue
             accuracy[n][ref_name] = {
                 c: accuracy_check(evals_of(lines, n, c), evals_of(lines, ref_name, c))
@@ -752,16 +894,16 @@ def stage_val(args: argparse.Namespace) -> None:
             st: latency(times(n, st), len(warm))
             for st in ("plane", "prep", "predict", "centroids", "e2e")
         }
-        for n in list(variants)
-        + [f"{x}+torch_prep" for x in ("bf16_eager", "fp32_vendor") if x in variants]
+        for n in list(infos)
+        + [f"{x}+torch_prep" for x in ("bf16_eager", "fp32_vendor") if x in infos]
     }
     prep_timing = {
         p: latency([ln["ms"][c][p] for ln in lines for c in conds], len(warm))
         for p in ("upload", "prep_torch", "prep_triton", "prep_r2_path")
     }
     candidates: dict[str, dict[str, Any]] = {}
-    for n in variants:
-        if n in NOT_SELECTABLE or variants[n].info.get("timing_valid") is False:
+    for n in infos:
+        if n in NOT_SELECTABLE or infos[n]["info"].get("timing_valid") is False:
             continue
         checks = {
             ref: {"passes": all(accuracy[n][ref][c]["passes"] for c in conds)}
@@ -779,22 +921,30 @@ def stage_val(args: argparse.Namespace) -> None:
             "stage": "val",
             "split": "val_tune",
             "pipeline": PIPELINE,
-            "device_path_check": device_check,
+            "device_path_check": {n: i["device_path_check"] for n, i in infos.items()},
+            "isolation": ISOLATION,
+            "fingerprints": {n: i["fingerprint"] for n, i in infos.items()},
             "stress_lock_content_sha256": stress["content_sha256"],
             "checkpoint": {"arm": ARM, "sha256": ck_sha, "threshold": THRESHOLD},
             "conditions": conds,
             "n_frames": len(lines),
             "warmup_frames": len(warm),
-            "variants": {n: v.info for n, v in variants.items()},
+            "variants": {n: i["info"] for n, i in infos.items()},
             "variants_failed": failed,
             "calibration": calib_meta,
-            "numeric_parity_vs_fp32_eager": numeric_parity(variants, frames),
+            "numeric_parity_vs_fp32_eager": {
+                n: i["parity_vs_fp32_eager"]
+                for n, i in infos.items()
+                if i.get("parity_vs_fp32_eager")
+            }
+            | {"note": PARITY_NOTE},
             "accuracy": accuracy,
             "timing": timing,
             "candidates": candidates,
             "not_selectable": NOT_SELECTABLE,
             "selection": selection,
-            "peak_vram_gib": None if peak is None else round(peak, 4),
+            "peak_vram_gib": peak,
+            "peak_vram_gib_per_variant": {n: i["peak_vram_gib"] for n, i in infos.items()},
             "sweep_file": sweep.name,
             "sweep_file_sha256": sha256_file(sweep),
             "debug_limit": args.limit,
@@ -847,9 +997,14 @@ def stage_val(args: argparse.Namespace) -> None:
         sel = {
             "checkpoint_sha256": ck_sha,
             "selected": selection["selected"],
-            "variants": sorted(variants),
-            "onnx": {n: v.info.get("onnx_file_sha256") for n, v in variants.items() if v.onnx_path},
-            "device_path": {n: v.device_path for n, v in variants.items()},
+            "variants": sorted(infos),
+            "onnx": {
+                n: i["info"]["onnx_file_sha256"]
+                for n, i in infos.items()
+                if i["info"].get("onnx_file_sha256")
+            },
+            "device_path": {n: i["device_path"] for n, i in infos.items()},
+            "fingerprints": {n: i["fingerprint"]["top_scores"] for n, i in infos.items()},
         }
         r0.write(out, "selection_marker.json", sel)
     print(f"SELECTED {selection['selected']}", flush=True)
@@ -871,75 +1026,49 @@ def stage_test(args: argparse.Namespace) -> None:
         raise SystemExit("checkpoint differs from the selection marker")
     if not args.limit:
         one_time_guard(out / "test_eval_marker.json", {ARM: ck_sha, "selected": marker["selected"]})
-    calib = np.load(work / "calib.npy") if (work / "calib.npy").exists() else None
-    if "int8_qdq_onnx" in marker["variants"] and calib is None:
-        calib = calibration_batch(lock, root, dcfg)
-    variants, failed = build_all(list(marker["variants"]), ckpt, work, calib)
+    if "int8_qdq_onnx" in marker["variants"] and not (work / "calib.npy").exists():
+        work.mkdir(parents=True, exist_ok=True)
+        np.save(work / "calib.npy", calibration_batch(lock, root, dcfg))
+    infos, per_variant, failed = run_workers(args, "test_eval", list(marker["variants"]))
     for n, sha in marker.get("onnx", {}).items():
-        if n in variants and variants[n].info.get("onnx_file_sha256") != sha:
+        if n in infos and infos[n]["info"].get("onnx_file_sha256") != sha:
             print(f"NOTE {n}: ONNX file differs from the val build (export is not byte-stable)")
-    warm = frames_for(lock, stress, root, "val_tune", 0)[:MIN_WARMUP]
-    device_check = device_path_check(variants, warm[:N_DEVICE_CHECK], stress, dcfg)
-    for n, v in variants.items():
-        if marker.get("device_path", {}).get(n, v.device_path) != v.device_path:
-            print(f"NOTE {n}: device path {v.device_path} differs from the val run", flush=True)
-    for fr, entry in warm:
-        depth_np = fr.depth()
-        for c in conditions(fr, entry, stress, TEST_CONDS[-1:]):
-            rgb_t, depth_t = upload(c, depth_np)
-            for v in variants.values():
-                run_e2e(v, rgb_t, depth_t, fr.cam, c.est, dcfg, prep="triton")
-            run_e2e(variants["bf16_eager"], rgb_t, depth_t, fr.cam, c.est, dcfg, prep="torch")
-    r0.reset_peak()
+    for n, i in infos.items():
+        if marker.get("device_path", {}).get(n, i["device_path"]) != i["device_path"]:
+            print(f"NOTE {n}: device path {i['device_path']} differs from the val run", flush=True)
+        want_fp = marker.get("fingerprints", {}).get(n)
+        if want_fp is not None and want_fp != i["fingerprint"]["top_scores"]:
+            print(f"NOTE {n}: fingerprint differs from the val run", flush=True)
     frames = frames_for(lock, stress, root, "test_eval", args.limit)
+    lines = merge_lines([], per_variant)
     sweep = out / "r3_test.jsonl"
-    done = {ln["frame"] for ln in read_lines(sweep)}
-    t_start = time.perf_counter()
-    with open(sweep, "a", encoding="utf-8") as fh:
-        for i, (fr, entry) in enumerate(frames):
-            if fr.key in done:
-                continue
-            depth_np = fr.depth()
-            line: dict[str, Any] = {"frame": fr.key, "scene": fr.scene, "evals": {}, "ms": {}}
-            for c in conditions(fr, entry, stress, TEST_CONDS):
-                rgb_t, depth_t = upload(c, depth_np)
-                ms: dict[str, Any] = {}
-                for n, v in variants.items():
-                    (m, s), st = run_e2e(v, rgb_t, depth_t, fr.cam, c.est, dcfg, prep="triton")
-                    ms[n] = st
-                    line["evals"].setdefault(n, {})[c.key] = r0.eval_frame(
-                        fr, m, s, depth_np
-                    ).to_dict()
-                _, st = run_e2e(
-                    variants["bf16_eager"], rgb_t, depth_t, fr.cam, c.est, dcfg, prep="torch"
-                )
-                ms["bf16_eager+torch_prep"] = st
-                line["ms"][c.key] = ms
-            fh.write(json.dumps(line, allow_nan=True) + "\n")
-            fh.flush()
-            if i % 25 == 0:
-                rate = (time.perf_counter() - t_start) / (i + 1)
-                print(f"test {i}/{len(frames)} {rate:.1f} s/frame", flush=True)
-    peak = r0.peak_gib()
-    lines = read_lines(sweep)
-    if not args.limit and sorted(ln["frame"] for ln in lines) != sorted(fr.key for fr, _ in frames):
-        raise SystemExit("test sweep does not cover exactly the test_eval frames")
+    write_lines(sweep, lines)
+    want = sorted(fr.key for fr, _ in frames)
+    for n, vl in per_variant.items():
+        if sorted(ln["frame"] for ln in vl) != want:
+            raise SystemExit(f"test sweep of {n} does not cover exactly the test_eval frames")
+    warm = frames_for(lock, stress, root, "val_tune", 0)[:MIN_WARMUP]
+    peaks = [i["peak_vram_gib"] for i in infos.values() if i.get("peak_vram_gib") is not None]
+    peak = max(peaks) if peaks else None
     conds = [f"{c}/{m}" for c, m in TEST_CONDS]
     accuracy = {
         n: {
             c: accuracy_check(evals_of(lines, n, c), evals_of(lines, "fp32_vendor", c))
             for c in conds
         }
-        for n in variants
+        for n in infos
     }
 
     def times(var: str) -> list[float]:
         return [ln["ms"][c][var]["e2e"] for ln in lines for c in conds if var in ln["ms"][c]]
 
-    timing = {n: latency(times(n), len(warm)) for n in list(variants) + ["bf16_eager+torch_prep"]}
+    timing = {
+        n: latency(times(n), len(warm))
+        for n in list(infos) + (["bf16_eager+torch_prep"] if "bf16_eager" in infos else [])
+    }
     sel = marker["selected"]
     h4 = None
-    if sel in variants:
+    if sel in infos and "bf16_eager+torch_prep" in timing:
         h4 = h4_verdict(
             timing[sel]["p99_ms"],
             timing["bf16_eager+torch_prep"]["p99_ms"],
@@ -950,19 +1079,22 @@ def stage_test(args: argparse.Namespace) -> None:
         {
             "stage": "test",
             "pipeline": PIPELINE,
-            "device_path_check": device_check,
+            "device_path_check": {n: i["device_path_check"] for n, i in infos.items()},
+            "isolation": ISOLATION,
+            "fingerprints": {n: i["fingerprint"] for n, i in infos.items()},
             "stress_lock_content_sha256": stress["content_sha256"],
             "checkpoint": {"arm": ARM, "sha256": ck_sha, "threshold": THRESHOLD},
             "selected": sel,
             "conditions": conds,
             "n_frames": len(lines),
             "warmup_frames": len(warm),
-            "variants": {n: v.info for n, v in variants.items()},
+            "variants": {n: i["info"] for n, i in infos.items()},
             "variants_failed": failed,
             "accuracy_vs_fp32_vendor": accuracy,
             "timing_e2e": timing,
             "h4": h4,
-            "peak_vram_gib": None if peak is None else round(peak, 4),
+            "peak_vram_gib": peak,
+            "peak_vram_gib_per_variant": {n: i["peak_vram_gib"] for n, i in infos.items()},
             "sweep_file": sweep.name,
             "sweep_file_sha256": sha256_file(sweep),
             "debug_limit": args.limit,
@@ -1199,7 +1331,9 @@ def stage_vlm(args: argparse.Namespace) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", required=True, choices=["val", "test", "vlm", "roofline"])
+    ap.add_argument("--stage", required=True, choices=["val", "test", "vlm", "roofline", "worker"])
+    ap.add_argument("--variant", default="", help="worker stage: the one variant to run")
+    ap.add_argument("--split", default="val_tune", choices=["val_tune", "test_eval"])
     ap.add_argument("--root", default="/content/data/tless")
     ap.add_argument("--out", default="/content/out/r3")
     ap.add_argument("--work", default="/content/r3_work")
@@ -1221,9 +1355,14 @@ def main() -> None:
     args = ap.parse_args()
     r0.DEVICE = args.device
     Path(args.out).mkdir(parents=True, exist_ok=True)
-    {"val": stage_val, "test": stage_test, "vlm": stage_vlm, "roofline": stage_roofline}[
-        args.stage
-    ](args)
+    stages = {
+        "val": stage_val,
+        "test": stage_test,
+        "vlm": stage_vlm,
+        "roofline": stage_roofline,
+        "worker": stage_worker,
+    }
+    stages[args.stage](args)
 
 
 if __name__ == "__main__":

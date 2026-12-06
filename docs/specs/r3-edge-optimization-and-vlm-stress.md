@@ -405,3 +405,33 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   `test_eval` is not touched. Whether to rescore `test_eval` after a fix is the owner's call,
   because the record is one-time (why: diagnosing a broken reference on `val_tune` is
   within the brief; a second look at `test_eval` is not).
+- 2026-12-06 finding: the build-order diagnostic (`7efddbd`, L4, `val_tune` only, ≈ 0.6
+  units) reproduced the defect.
+  - With BF16 compile, eager and inductor built before the two FP32 variants, the FP32
+    outputs on a fixed frame change. Top score 0.9798 alone becomes 0.763 (`fp32_eager`)
+    and 0.302 (`fp32_vendor`), and their F1 on 48 easy frames drops to 0.83 and 0.00.
+  - The change is deterministic: the same numbers in two separate processes.
+  - It grows while the BF16 variants keep running, but not when only FP32 runs afterwards.
+  - No single BF16 variant built first causes it, and FP32 alone is exact.
+  - Building five variants in the val order (FP32 first) ended in
+    `CUDA error: unspecified launch failure` before the first frame. This is the same
+    class of fault as the unexplained illegal memory access of val try 4.
+  - Neither the Triton kernel (every load and store masked) nor the TorchScript-scripted
+    vendor helpers (training losses only) explain it, and the exact cause inside the
+    vendor/PyTorch stack is not isolated.
+
+  Consequences:
+  - The `test_eval` H4 verdict printed on 2026-12-06 rests on a damaged reference.
+  - Every in-process `val_tune` record (runs 1–3) may be affected too. In particular,
+    run 3's `fp8_l4_mixed` NaN outputs and full-`int8_ptq` collapse are withdrawn as
+    findings: on `test_eval` the same two variants scored F1 0.888 and 0.885.
+- 2026-12-06 decision: every variant now runs in its own CUDA process (`--stage worker`;
+  merging in `rgbd_lab.edge.isolation`, CPU tested). Each worker records:
+  - a fingerprint, the top query scores on one fixed static `val_tune` frame;
+  - how much the fingerprint changes over the sweep;
+  - its raw-output parity against the `fp32_eager` worker.
+
+  `val_tune` is re-run under this pipeline as run 4. The selection rule, limits and
+  thresholds are unchanged; runs 1–3 stay in `artifacts/r3/history/`. Timings are now
+  measured with one model resident (why: process isolation removes the interference
+  whatever its root cause, and it is the deployment shape: one model per process).
