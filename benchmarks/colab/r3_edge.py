@@ -93,6 +93,13 @@ N_CALIB = 256
 CALIB_TAG = "r3-calib-v1"
 N_PARITY = 64
 TOP_K = 20  # order-free parity on the top query scores
+N_DEVICE_CHECK = 8  # warm-up frames (x 3 conditions) for the device-path exact-match check
+PIPELINE = {
+    "timed": "S1 plane .. S7 centroids copied to the host, synchronised",
+    "predict": "vendor prepare + forward + postprocess with masks kept on the device for "
+    "variants that pass device_path_check; otherwise vendor predict() with its host copy",
+    "not_timed": "copying full-resolution masks to the host for scoring",
+}
 BLOCK = 1024
 
 
@@ -106,10 +113,34 @@ class Variant:
     info: dict[str, Any]
     onnx_path: Path | None = None
     raw: Callable[[torch.Tensor], list[np.ndarray]] | None = field(default=None, repr=False)
+    device_path: bool = False  # set by device_path_check after an exact-match check
 
     def predict(self, x: torch.Tensor) -> tuple[list[np.ndarray], list[float]]:
         det = self.predictor.predict(x, threshold=THRESHOLD, include_source_image=False)
         return rfdetr_class_agnostic(det, threshold=THRESHOLD)
+
+    def predict_device(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """The vendor's own prepare, forward and postprocess, with the masks left on the device.
+
+        With one float threshold the vendor decode keeps exactly the rows its postprocess
+        already kept (``score > threshold``, same operator); the decode only copies them to the
+        host as ``supervision`` objects. Empty masks are dropped as in
+        ``rfdetr_class_agnostic``. Checked against :meth:`predict` by ``device_path_check``.
+        """
+        from rfdetr._prediction.core import _prepare_batch
+
+        with torch.inference_mode():  # as the vendor's _predict_batch
+            prep = _prepare_batch(
+                self.predictor._prediction_context, x, THRESHOLD, None, None, False, None
+            )
+            outs = prep.context.run(prep.batch_tensor)
+            res = prep.context.postprocess(
+                outs, target_sizes=prep.target_sizes, score_threshold=prep.score_floor
+            )[0]
+            m = res["masks"]
+            m = m[:, 0] if m.dim() == 4 else m
+            idx = m.flatten(1).any(1).nonzero(as_tuple=True)[0]
+            return m[idx], res["scores"][idx]
 
 
 def _torch_raw(predictor: Any) -> Callable[[torch.Tensor], list[np.ndarray]]:
@@ -377,12 +408,22 @@ def run_e2e(
         x = fused_prep(rgb_t, depth_t, cam, plane, est)
     xf = x.to(torch.float32).div_(255.0)
     t2 = _now()
-    masks, scores = v.predict(xf)
-    t3 = _now()
-    if masks:
-        m = torch.from_numpy(np.stack(masks)).to(depth_t.device)
-        robust_centroids(m, depth_t, cam)
-    t4 = _now()
+    if v.device_path:
+        md, sd = v.predict_device(xf)
+        t3 = _now()
+        if md.shape[0]:
+            robust_centroids(md.to(depth_t.device), depth_t, cam).cpu()
+        t4 = _now()
+        # Scoring needs the masks on the host; that copy is evaluation work, after the clock.
+        masks = list(md.cpu().numpy().astype(bool))
+        scores = [float(x) for x in sd.float().cpu().numpy()]
+    else:
+        masks, scores = v.predict(xf)
+        t3 = _now()
+        if masks:
+            m = torch.from_numpy(np.stack(masks)).to(depth_t.device)
+            robust_centroids(m, depth_t, cam).cpu()
+        t4 = _now()
     ms = {
         "plane": (t1 - t0) * 1e3,
         "prep": (t2 - t1) * 1e3,
@@ -454,6 +495,49 @@ def build_all(
             failed[n] = f"{type(e).__name__}: {e}"[:500]
             print(f"VARIANT_FAILED {n}: {failed[n]}", flush=True)
     return out, failed
+
+
+def device_path_check(
+    variants: dict[str, Variant],
+    frames: list[tuple[Any, Any]],
+    stress: dict[str, Any],
+    dcfg: DepthBaselineConfig,
+) -> dict[str, Any]:
+    """Compare ``predict_device`` with the vendor ``predict`` on the warm-up frames (val_tune).
+
+    A variant uses the device path only if every mask is identical and every score equal; any
+    exception or mismatch keeps it on the vendor path, and the record says so.
+    """
+    report: dict[str, Any] = {}
+    for n, v in variants.items():
+        rec: dict[str, Any] = {"n_frame_conditions": 0, "n_masks": 0, "identical": True}
+        try:
+            for fr, entry in frames:
+                depth_np = fr.depth()
+                for c in conditions(fr, entry, stress, VAL_CONDS):
+                    rgb_t, depth_t = upload(c, depth_np)
+                    plane = plane_of(depth_t, fr.cam, dcfg)
+                    xf = triton_prep(rgb_t, depth_t, fr.cam, plane, c.est).to(torch.float32)
+                    xf = xf.div_(255.0)
+                    ref_m, ref_s = v.predict(xf)
+                    md, sd = v.predict_device(xf)
+                    got_m = list(md.cpu().numpy().astype(bool))
+                    got_s = [float(x) for x in sd.float().cpu().numpy()]
+                    same = len(ref_m) == len(got_m) and all(
+                        np.array_equal(a, b) for a, b in zip(ref_m, got_m, strict=True)
+                    )
+                    same = same and np.allclose(ref_s, got_s, rtol=0.0, atol=1e-6)
+                    rec["n_frame_conditions"] += 1
+                    rec["n_masks"] += len(ref_m)
+                    rec["identical"] = bool(rec["identical"] and same)
+        except Exception as e:  # noqa: BLE001 - a failed check keeps the vendor path
+            rec["identical"] = False
+            rec["error"] = f"{type(e).__name__}: {e}"[:300]
+        v.device_path = bool(rec["identical"] and rec["n_frame_conditions"] > 0)
+        rec["uses_device_path"] = v.device_path
+        print(f"DEVICE_PATH {n} {rec}", flush=True)
+        report[n] = rec
+    return report
 
 
 def evals_of(lines: list[dict[str, Any]], var: str, cond: str) -> list[FrameEval]:
@@ -552,6 +636,7 @@ def stage_val(args: argparse.Namespace) -> None:
 
     # Warm-up (val_tune frames, not timed): every path and variant.
     warm = frames[: min(MIN_WARMUP, len(frames))]
+    device_check = device_path_check(variants, warm[:N_DEVICE_CHECK], stress, dcfg)
     for fr, entry in warm:
         depth_np = fr.depth()
         for c in conditions(fr, entry, stress, VAL_CONDS[-1:]):
@@ -693,6 +778,8 @@ def stage_val(args: argparse.Namespace) -> None:
         {
             "stage": "val",
             "split": "val_tune",
+            "pipeline": PIPELINE,
+            "device_path_check": device_check,
             "stress_lock_content_sha256": stress["content_sha256"],
             "checkpoint": {"arm": ARM, "sha256": ck_sha, "threshold": THRESHOLD},
             "conditions": conds,
@@ -762,6 +849,7 @@ def stage_val(args: argparse.Namespace) -> None:
             "selected": selection["selected"],
             "variants": sorted(variants),
             "onnx": {n: v.info.get("onnx_file_sha256") for n, v in variants.items() if v.onnx_path},
+            "device_path": {n: v.device_path for n, v in variants.items()},
         }
         r0.write(out, "selection_marker.json", sel)
     print(f"SELECTED {selection['selected']}", flush=True)
@@ -791,6 +879,10 @@ def stage_test(args: argparse.Namespace) -> None:
         if n in variants and variants[n].info.get("onnx_file_sha256") != sha:
             print(f"NOTE {n}: ONNX file differs from the val build (export is not byte-stable)")
     warm = frames_for(lock, stress, root, "val_tune", 0)[:MIN_WARMUP]
+    device_check = device_path_check(variants, warm[:N_DEVICE_CHECK], stress, dcfg)
+    for n, v in variants.items():
+        if marker.get("device_path", {}).get(n, v.device_path) != v.device_path:
+            print(f"NOTE {n}: device path {v.device_path} differs from the val run", flush=True)
     for fr, entry in warm:
         depth_np = fr.depth()
         for c in conditions(fr, entry, stress, TEST_CONDS[-1:]):
@@ -857,6 +949,8 @@ def stage_test(args: argparse.Namespace) -> None:
     rec.update(
         {
             "stage": "test",
+            "pipeline": PIPELINE,
+            "device_path_check": device_check,
             "stress_lock_content_sha256": stress["content_sha256"],
             "checkpoint": {"arm": ARM, "sha256": ck_sha, "threshold": THRESHOLD},
             "selected": sel,

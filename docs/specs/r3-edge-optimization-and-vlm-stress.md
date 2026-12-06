@@ -355,3 +355,21 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   is re-run in full under the same rule, because S7 is shared by every variant and by the H4
   baseline. Run 1 is kept as evidence, and `test_eval` has not been touched (why: S7 is
   pipeline code this gate owns; making it faster changes no estimator, threshold or limit).
+- 2026-12-06 finding: `val` run 2 (`b69fb59`, kept as `val_run2`) brought S7 to 3.0 ms p50 and
+  `fp32_vendor` to 13.5 ms p50 / 15.8 ms p99 end to end. `fp32_vendor` and `bf16_compile`
+  (15.85 ms) are within the 0.1 ms tie band, and the rule picked `fp32_vendor`. Against
+  `bf16_eager` + torch prep (36.2 ms) that is a 2.3× speed-up, so both H4 latency criteria still
+  fail on `val_tune`. The network stage includes the vendor's decode. It copies every kept
+  full-resolution mask to the host and wraps it in a `supervision.Detections`. NumPy then
+  filters the masks, and S7 uploads them again.
+- 2026-12-06 decision: torch and ONNX variants call the vendor's own `_prepare_batch`,
+  `context.run` and `context.postprocess` directly, under `inference_mode` as the vendor does,
+  and keep the masks on the device. With one float threshold the vendor decode keeps exactly the
+  rows its postprocess kept (`score > threshold`, the same operator), so outputs must not change.
+  Before timing, each variant is checked on 8 warm-up `val_tune` frames × 3 conditions: every
+  mask must be identical and every score within 1e-6, or the variant stays on the vendor path.
+  The check is recorded. The clock now stops when the centroids reach the host, which is what a
+  robot consumes. The full-mask copy for scoring happens after the clock, and the H4 baseline
+  uses the same path. `val` is re-run as run 3 under the same rule, and `test_eval` is still
+  untouched (why: this removes a host round trip that the profile shows; the estimator,
+  thresholds and limits are unchanged).
