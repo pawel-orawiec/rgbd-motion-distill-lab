@@ -150,9 +150,16 @@ def _quantize(module: torch.nn.Module, kind: str, mixed: bool) -> dict[str, Any]
 
     names = [n for n, m in module.named_modules() if ok(m, n)]
     if kind == "fp8":
-        from torchao.quantization import Float8DynamicActivationFloat8WeightConfig, PerRow
+        from torchao.quantization import (
+            Float8DynamicActivationFloat8WeightConfig,
+            PerRow,
+            PerTensor,
+        )
 
-        cfg: Any = Float8DynamicActivationFloat8WeightConfig(granularity=PerRow())
+        # torchao 0.10 allows per-row scales only from SM 9.0; the L4 (SM 8.9) runs per-tensor.
+        sm90 = torch.cuda.is_available() and torch.cuda.get_device_capability(0) >= (9, 0)
+        gran: Any = PerRow() if sm90 else PerTensor()
+        cfg: Any = Float8DynamicActivationFloat8WeightConfig(granularity=gran)
     else:
         from torchao.quantization import Int8DynamicActivationInt8WeightConfig
 
@@ -161,6 +168,7 @@ def _quantize(module: torch.nn.Module, kind: str, mixed: bool) -> dict[str, Any]
     return {
         "torchao": torchao.__version__,
         "config": type(cfg).__name__,
+        "granularity": type(getattr(cfg, "granularity", None)).__name__,
         "n_linear_quantized": len(names),
         "n_linear_total": sum(isinstance(m, torch.nn.Linear) for m in module.modules()),
         "kept_bf16_heads": list(HEAD_MODULES) if mixed else [],
@@ -525,7 +533,8 @@ def stage_val(args: argparse.Namespace) -> None:
     calib_meta: dict[str, Any] | None = None
     if "int8_qdq_onnx" in names:
         t0 = time.perf_counter()
-        calib = calibration_batch(lock, root, dcfg)
+        cached = work / "calib.npy"
+        calib = np.load(cached) if cached.exists() else calibration_batch(lock, root, dcfg)
         calib_meta = {
             "n": int(calib.shape[0]),
             "tag": CALIB_TAG,
@@ -534,8 +543,10 @@ def stage_val(args: argparse.Namespace) -> None:
             "motion recipe (draw_sample, motion=True)",
             "sha256_of_array": hashlib.sha256(calib.tobytes()).hexdigest(),
             "seconds": round(time.perf_counter() - t0, 1),
+            "reused_saved_array": cached.exists(),
         }
-        np.save(work / "calib.npy", calib)
+        if not cached.exists():
+            np.save(cached, calib)
     variants, failed = build_all(names, ckpt, work, calib)
     frames = frames_for(lock, stress, root, "val_tune", args.limit)
 

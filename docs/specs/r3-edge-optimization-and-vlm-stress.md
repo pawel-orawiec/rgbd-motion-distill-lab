@@ -318,3 +318,12 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   the first 16 hex digits of SHA-256(`r3-calib-v1|<frame>`); the frame order rule is unchanged.
   The CPU dry run had not reached this path (no `train_distill` scenes locally). Nothing was
   measured or written before the failure.
+- 2026-12-06 deviation: on the L4 both FP8 builds failed. torchao 0.10 allows per-row FP8 scales
+  only from SM 9.0, and the L4 is SM 8.9. The job was stopped during the variant builds, before
+  any frame was timed or scored. The FP8 variants now use per-tensor dynamic scales (native
+  FP8 on SM 8.9) whenever the GPU is below SM 9.0, and each artifact records the granularity.
+  The 256-frame calibration array saved by that run is reused, and its SHA-256 is recorded.
+- 2026-12-06 finding (operations): every `colab exec` runs in one Jupyter kernel, one call at a
+  time. A running log tail therefore blocks any other call on that VM, which caused the earlier
+  30-minute "hang". To act on the VM mid-job, restart the kernel first; the job runs in its own
+  process session and survives the restart.
