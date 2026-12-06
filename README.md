@@ -2,7 +2,7 @@
 
 Offline **3D RGB-D Perception Distillation, Global-Shutter Depth vs. Rolling-Shutter RGB Stress Testing, and Edge-Ready Quantization Lab** running 100% on cloud GPUs (**Google Colab A100** and **L4**, zero local GPU contention).
 
-**Status:** Gate `R0` complete (2026-12-04): frozen T-LESS benchmark, tested motion physics, static baselines in [`artifacts/r0/`](artifacts/r0/README.md). See [`docs/roadmap.md`](docs/roadmap.md), [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md), and [`docs/specs/r0-dataset-physics-and-baselines.md`](docs/specs/r0-dataset-physics-and-baselines.md).
+**Status:** Gates `R0`–`R2` complete (2026-12-06). `R0`: frozen T-LESS benchmark, tested motion physics, static baselines ([`artifacts/r0/`](artifacts/r0/README.md)). `R1`: motion stress and per-row compensation ([`artifacts/r1/`](artifacts/r1/README.md), [ADR-0002](docs/adr/0002-motion-stress-and-compensation.md)). `R2`: RF-DETR-Seg Nano RGB + height students distilled from SAM 2.1; H2 supported, H3 falsified, `student_motion_aware` goes to `R3` ([`artifacts/r2/`](artifacts/r2/README.md), [ADR-0003](docs/adr/0003-distillation-and-motion-training.md)). See [`docs/roadmap.md`](docs/roadmap.md) and [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
 
 ## Motivation
 

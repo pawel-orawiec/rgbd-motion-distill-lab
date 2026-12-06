@@ -126,10 +126,10 @@ All GPU compute runs on **Google Colab** (`colab --auth=adc --config /tmp/rgbd-m
    - Select checkpoints strictly on `val_tune`; evaluate final frozen checkpoints ONCE on `test_eval` across clean + moving-conveyor stress suites (`0, 0.10, 0.15, 0.20, 0.25 m/s`), stratified by `isolated`, `cluttered_touching`, and `thin_or_low_height`.
 
 **Exit Criteria (`R2`):**
-- [ ] Controlled `student_static` vs. `student_motion_aware` vs. Depth-Geometric Baseline vs. Teacher comparison committed in `artifacts/r2/` with paired 95% bootstrap CIs (testing `H2` and `H3`).
-- [ ] Stratified clutter / thin-object / speed-sweep results recorded honestly (including any missed targets or edge cases).
-- [ ] `docs/adr/0003-distillation-and-motion-training.md` selects the winning Student checkpoint(s) for Gate `R3`.
-- [ ] Total `R2` spend `≤ 120 CCU`; project Colab sessions stopped.
+- [x] Controlled `student_static` vs. `student_motion_aware` vs. Depth-Geometric Baseline vs. Teacher comparison committed in `artifacts/r2/` with paired 95% bootstrap CIs (testing `H2` and `H3`).
+- [x] Stratified clutter / thin-object / speed-sweep results recorded honestly (including any missed targets or edge cases).
+- [x] `docs/adr/0003-distillation-and-motion-training.md` selects the winning Student checkpoint(s) for Gate `R3`.
+- [x] Total `R2` spend `≤ 120 CCU`; project Colab sessions stopped.
 
 ---
 
@@ -198,3 +198,4 @@ All GPU compute runs on **Google Colab** (`colab --auth=adc --config /tmp/rgbd-m
 - 2026-12-04 decision (owner): The thin/flat regime gap is accepted until the physical-camera tests. H1 is judged primarily on motion-only centroid error, with the 3.0 mm target against GT kept and reported alongside. Gate R1 brief approved (≤ 80 CCU).
 - 2026-12-05 decision: Gate R1 closed on `colab_l4_sm89` (≤ 9.27 CCU). H1 is falsified under its pre-registered rule: compensation restores motion-only p95 UCB95 to ≤ 1.06 mm in every cell, but uncompensated motion stays under 3 mm at 100 mm/s with a 16.7 ms offset, and the GT floor is above 3 mm even when static. The R2 student is RF-DETR-Seg (ADR-0002). Details in `docs/specs/r1-motion-stress-and-compensation.md` and `artifacts/r1/`.
 - 2026-12-05 decision (owner): Plan Brief `rgbd-r2` approved as drafted (cap 120 CCU); the provisional R2 work (commits `9d39ffc`…`9377e1e`) was re-checked against the approved text, which is unchanged, so it stands. H1 keeps its falsified verdict as the R1 gate result; the per-speed restatement ("correction keeps motion-only p95 under 3 mm at all speeds; uncompensated error exceeds 3 mm from 100 mm/s at the 33.3 ms offset and from 150 mm/s at 16.7 ms") is carried as a finding in the final report, not as a new hypothesis.
+- 2026-12-06 decision: Gate R2 closed (≈ 101.3 CCU of 120; sessions stopped). H2 supported under its pre-registered rule (touching F1 0.851 vs. 0.665); its "≤ 3.0 mm centroid p95" wording missed (16.7 mm vs GT; Teacher-label floor). H3 falsified under its pre-registered rule (F1 +0.027 with CI > 0, centroid vs GT not better); without correction the motion-aware student's motion-only p95 is ≤ 3.45 mm vs. up to 13.5 mm. R3 optimises `student_motion_aware` (ADR-0003). Details in `docs/specs/r2-distillation-and-motion-training.md` and `artifacts/r2/`.

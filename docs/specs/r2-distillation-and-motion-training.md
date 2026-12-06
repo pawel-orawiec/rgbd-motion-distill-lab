@@ -1,6 +1,6 @@
 # Spec R2 — Teacher → RF-DETR-Seg Distillation and the Static vs. Motion-Aware A/B
 
-**Status:** Active. Plan Brief `rgbd-r2` approved by the owner on 2026-12-05 (cap 120 Colab units).
+**Status:** Done (2026-12-06). Plan Brief `rgbd-r2` approved by the owner on 2026-12-05 (cap 120 Colab units); spend ≈ 101.3 units. Decision: [`docs/adr/0003-distillation-and-motion-training.md`](../adr/0003-distillation-and-motion-training.md).
 **Parent:** [`docs/IMPLEMENTATION_PLAN.md`](../IMPLEMENTATION_PLAN.md) Gate `R2` (hypotheses `H2`, `H3`); decision [`docs/adr/0002-motion-stress-and-compensation.md`](../adr/0002-motion-stress-and-compensation.md).
 **Frozen inputs:** `benchmarks/frozen/rgbd-eval-v1.lock.json`, `benchmarks/frozen/motion-stress-v1.lock.json`, physics in `src/rgbd_lab/physics/`, evaluator in `src/rgbd_lab/eval/`, R0/R1 evidence in `artifacts/r0/` and `artifacts/r1/`.
 
@@ -91,10 +91,10 @@ Each arm gets K = 4 samples per `train_distill` frame (20,160 samples). Both arm
 
 ## 8. Exit criteria (Gate R2)
 
-- [ ] Teacher labels for `train_distill` with a committed SHA-256 manifest; Teacher choice and its `val_tune` agreement with GT reported.
-- [ ] `student_static`, `student_motion_aware` and `student_gt_ref` trained with identical settings; curves and selection committed.
-- [ ] One-time `test_eval` scoring with paired CIs; H2 and H3 stated; L4 latency recorded.
-- [ ] `docs/adr/0003-distillation-and-motion-training.md`; CPU gates pass; spend ≤ 120 units; sessions stopped.
+- [x] Teacher labels for `train_distill` with a committed SHA-256 manifest; Teacher choice and its `val_tune` agreement with GT reported.
+- [x] `student_static`, `student_motion_aware` and `student_gt_ref` trained with identical settings; curves and selection committed.
+- [x] One-time `test_eval` scoring with paired CIs; H2 and H3 stated; L4 latency recorded.
+- [x] `docs/adr/0003-distillation-and-motion-training.md`; CPU gates pass; spend ≤ 120 units; sessions stopped.
 
 ## Decision log
 
