@@ -385,3 +385,23 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   criterion may go either way on `test_eval`; whatever the result, it is reported as measured
   (why: tuning ends where the test begins; three `val` runs are kept as evidence of how the
   pipeline got here).
+- 2026-12-06 finding: the one-time `test_eval` record (`219b2e0`, L4 session `rgbd-r3-l4`,
+  ≈ 2.3 units) printed H4 `missed`. Latency met: `bf16_compile` p99 9.40 ms, 3.37× faster
+  than `bf16_eager+torch_prep`. All three accuracy cells failed against the `fp32_vendor`
+  reference. But that reference is the outlier: static F1@0.5 is 0.791 for `fp32_vendor`
+  and 0.769 for `fp32_eager`, against 0.885–0.889 for every BF16, FP8, INT8 and ONNX
+  variant. R2's own `test_eval` record of the same checkpoint (FP32 vendor path) is 0.8855.
+  The drop is in all 7 scenes from the first frame. In the `val_tune` stage the same two
+  FP32 variants agreed with the rest (0.896–0.898). The only known difference is build
+  order: the test stage built the variants in the selection marker's alphabetical order
+  (BF16 first), the val stage in `VARIANTS` order (FP32 first). A CPU check shows no shared
+  weights, buffers (except a bool mask) or modules, and no output change from building
+  BF16 first in eager mode, so the effect needs CUDA (why: the H4 verdict as printed rests
+  on a broken reference and cannot be reported as an accuracy miss of the selected variant
+  without explaining this).
+- 2026-12-06 decision: the build-order effect is diagnosed on `val_tune` frames only, with
+  `benchmarks/colab/r3_order_check.py`. It runs seven build/run orders, each in a fresh
+  process, 48 frames × {static, `v250_t33.3/per_row`}, on one L4 session (≈ 1 unit).
+  `test_eval` is not touched. Whether to rescore `test_eval` after a fix is the owner's call,
+  because the record is one-time (why: diagnosing a broken reference on `val_tune` is
+  within the brief; a second look at `test_eval` is not).

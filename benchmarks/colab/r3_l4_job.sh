@@ -21,11 +21,19 @@ attempt() {
   done
   return 1
 }
-STAGE="${1:?val or test}"
+STAGE="${1:?val, test or order}"
 nvidia-smi --query-gpu=name,driver_version,memory.total,compute_cap --format=csv
 mkdir -p "$OUT" "$RUNS"
 [[ -f "$RUNS/student_motion_aware/checkpoint_best_total.pth" ]] || tar -xzf /content/r3_ckpt.tgz -C "$RUNS"
-if [[ "$STAGE" == val ]]; then
+if [[ "$STAGE" == order ]]; then
+  # Build-order diagnostic (val_tune only; see r3_order_check.py and the spec decision log).
+  SCENES="$(python3 -c 'import json; l=json.load(open("benchmarks/frozen/rgbd-eval-v1.lock.json")); print(",".join(str(s) for s in l["splits"]["val_tune"]["scenes"]))')"
+  [[ -f /content/out/fetch_log.json ]] || python3 -u benchmarks/colab/r0_fetch_data.py --scenes "${SCENES}"
+  python3 -c "import onnxruntime" 2>/dev/null || bash benchmarks/colab/r3_install.sh
+  python3 -u benchmarks/colab/r3_order_check.py --out /content/out/r3_order
+  tar -czf /content/out/r3_order.tgz -C /content/out r3_order
+  echo "R3_ORDER_DONE"
+elif [[ "$STAGE" == val ]]; then
   SCENES="$(python3 - <<'PY'
 import json
 lock = json.load(open("benchmarks/frozen/rgbd-eval-v1.lock.json"))
