@@ -52,7 +52,10 @@ One OpenAI Triton kernel. Each program handles a tile of depth-grid pixels and, 
 6. writes the four normalised channels at network resolution in the layout the network
    reads (NCHW float32 or bfloat16).
 
-**Resize.** The network input is 312 × 312, the camera grid is larger. The kernel computes
+**Resize.** The vendor's `predict` resizes with plain bilinear interpolation (no
+antialiasing, its default) and normalises with the ImageNet statistics, the fourth channel
+reusing the first channel's (`0.485` / `0.229`). R3 keeps exactly that, because the R2
+accuracy reference was produced by it. The network input is 312 × 312, the camera grid is larger. The kernel computes
 the output at camera resolution and the resize stays a separate step, unless profiling shows
 the resize is worth fusing. The vendor's exact resize and normalisation (means, stds for all
 four channels) are read from the installed `rfdetr` at the pinned commit `76ec898` on the VM
@@ -88,7 +91,8 @@ was trained on; it is reported as a timing-only option, not used for accuracy.
 | `bf16_eager` | autocast BF16, eager |
 | `bf16_compile` | BF16, `torch.compile` (`max-autotune`, CUDA graphs where possible) |
 | `fp8_l4` | `torchao` float8 dynamic activation + weight on linear layers, L4 only; sensitive layers (mask head, box/class heads) kept BF16 if needed |
-| `int8_ptq` | INT8 weight + activation PTQ (torchao or ONNX Runtime static quantisation), calibration on `train_distill` only |
+| `int8_ptq` | INT8 W8A8 on linear layers via torchao (dynamic per-token activation scales, per-channel weights), timed and scored on L4 |
+| `int8_qdq_onnx` | static INT8 QDQ ONNX graph (ONNX Runtime `quantize_static`), calibrated on `train_distill` only; accuracy record for the TensorRT path, timing reported but not used for selection (ONNX Runtime has no fast INT8 path on CUDA) |
 | `onnx_ort` | static `bs = 1` ONNX export through the vendor's exporter, ONNX Runtime CUDA EP, FP32 (parity), plus FP16 if the export allows |
 
 - **Calibration set (INT8).** 256 `train_distill` frames chosen by a hash-derived draw
@@ -119,8 +123,9 @@ against both, which is stricter than either alone.
 **Selection (on `val_tune` only).** The deployment variant is the one with the lowest
 end-to-end p99 on L4 among variants that pass the limits on `val_tune`. "End-to-end" here
 means the fused pre-processing (or the PyTorch path, if the kernel fails parity) plus that
-variant. The `val_tune` frames are every `val_tune` frame static, plus the same frames with
-the R2 freeze's uncorrected motion draw (`motion_m0`) under per-row correction. Ties within
+variant. The `val_tune` set is all 324 `val_tune` frames of the frozen `motion-stress-v1`
+lock: static, and cells `v200_t33.3` and `v250_t33.3` under per-row correction, with the
+lock's seeds and estimated calibrations (the same synthesis as the `test_eval` record). Ties within
 0.1 ms go to the variant that also runs on the edge target without native FP8: INT8 or BF16
 before FP8.
 
@@ -245,3 +250,15 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   sums and height codes; the parity tests allow ≤ 1 level on < 0.1% of pixels, the tolerance
   §2 already sets. In the interpreter the kernel matches the reference for static frames, belt-
   aligned motion and motion at 30° yaw.
+- 2026-12-06 decision: the `val_tune` selection set is the frozen `motion-stress-v1` `val_tune`
+  entries (static, `v200_t33.3`, `v250_t33.3`, per-row), not the R2 `motion_m0` PNGs. (Those PNGs
+  carry no per-row calibration, and using the lock keeps selection and the `test_eval` record on
+  the same synthesis. Changed before any R3 run.)
+- 2026-12-06 decision: INT8 is measured two ways. torchao W8A8 runs on the L4 and competes for
+  selection. A static, `train_distill`-calibrated QDQ ONNX graph is scored for accuracy as the
+  form TensorRT on the edge would consume. (ONNX Runtime on CUDA does not accelerate INT8, and
+  TensorRT builds are out of scope.)
+- 2026-12-06 finding: the vendor `predict` (rfdetr `76ec898`) resizes without antialiasing and
+  normalises the fourth channel with the first channel's statistics (`cycle_channel_stats`). Its
+  default compiled path is a frozen TorchScript trace replayed as a CUDA graph, so the R2 FP32
+  timing already had launch overhead removed.

@@ -138,3 +138,12 @@ Runtime parity dry runs). The Colab L4/A100 VMs already ship `triton` and `torch
 | ml-dtypes | Apache-2.0 | PyPI licence expression |
 | flatbuffers | Apache-2.0 | PyPI classifier |
 | torchao (VM only) | BSD-3-Clause | licence text in GitHub `pytorch/ao` (`LICENSE`), read 2026-12-06 |
+
+### R3 System 2 VLM (licence verified 2026-12-06, before download)
+
+| Model | Revision | Licence | Weights |
+|---|---|---|---|
+| `Qwen/Qwen3-VL-2B-Instruct` | `89644892e4d85e24eaac8bacfd4f463576704203` | Apache-2.0 (model card metadata and README front matter; not gated) | `model.safetensors`, 4,255,140,312 bytes, SHA-256 `7de1838c87a5349b016c26a1c3f7d2bc400a3d485f95ef39a7059ffd734977a0` |
+
+Loaded on the VM with `transformers` (Apache-2.0) at the pinned revision; the hash is re-checked
+after download.
