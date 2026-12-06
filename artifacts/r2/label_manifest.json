@@ -1,0 +1,91 @@
+{
+ "provenance": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "7f983189a10f9b76cea54df461914b57b0cf7c38",
+  "gpu_name": "NVIDIA A100-SXM4-40GB",
+  "compute_capability": [
+   8,
+   0
+  ],
+  "gpu_total_memory_gib": 39.49,
+  "driver": "580.82.07",
+  "platform": "colab_a100_sm80"
+ },
+ "lock_file": "benchmarks/frozen/rgbd-eval-v1.lock.json",
+ "lock_file_sha256": "59cb3e26966272bb95d9f3c45810683ff10f46ab02f530fb7a41153da2d29a06",
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "split": "train_distill",
+ "debug_limit": 0,
+ "teacher_method": "sam2_depth_prompted",
+ "teacher_choice_file_sha256": "434736c34aad2362b40274cd5c7401aed1ebe6b79e1c136ffe3475cf71bdf1a5",
+ "teacher": {
+  "model": "SAM 2.1 Hiera-Large",
+  "licence": "Apache-2.0",
+  "hf_repo": "facebook/sam2.1-hiera-large",
+  "hf_revision": "665f8e2ad61cf5f53d65644ff27c8ee525124610",
+  "checkpoint": "sam2.1_hiera_large.pt",
+  "checkpoint_sha256": "2647878d5dfa5098f2f8649825738a9345572bae2d4350a2468587ece47dd318",
+  "code_repo": "https://github.com/facebookresearch/sam2",
+  "code_commit": "2b90b9f5ceec907a1c18123530e92e794ad901a4",
+  "sam2_module_path": "/usr/local/lib/python3.13/dist-packages/sam2",
+  "config": "configs/sam2.1/sam2.1_hiera_l.yaml",
+  "precision": "bfloat16 autocast (official SAM 2 image-predictor setting), TF32 matmul",
+  "amg_config": {
+   "points_per_side": 32,
+   "points_per_batch": 128,
+   "pred_iou_thresh": 0.8,
+   "stability_score_thresh": 0.92,
+   "box_nms_thresh": 0.7,
+   "min_mask_region_area": 100,
+   "height_min_mm": 6.0,
+   "max_area_frac": 0.3,
+   "nms_iou": 0.5,
+   "contain_frac": 0.8
+  },
+  "depth_baseline_config": {
+   "ransac_hypotheses": 256,
+   "ransac_points": 4096,
+   "ransac_inlier_mm": 4.0,
+   "seed": 0,
+   "height_min_mm": 6.0,
+   "edge_jump_mm": 10.0,
+   "erode_px": 4,
+   "min_core_px": 300,
+   "grow_iters": 8,
+   "max_cc_iters": 4096,
+   "score_area_px": 2000.0,
+   "merge_enclosed": true,
+   "ring_px": 3,
+   "enclosed_floor_frac": 0.05,
+   "enclosed_host_frac": 0.3
+  }
+ },
+ "frames_input": "clean, static train_distill RGB + recorded depth (SHA-256 checked)",
+ "mask_format": "COCO uncompressed RLE on the 720x540 depth grid",
+ "n_files": 10,
+ "files": {
+  "labels/scene_000001.jsonl": "c06fe053e23f4d7efd7474b67170cc96c4eba8b70547fad73729c95069045105",
+  "labels/scene_000003.jsonl": "7e3db069b3cfcc1d150e046463861698724017ffafe6d1a3d847c376682db608",
+  "labels/scene_000005.jsonl": "cee6098a80c1387ad1776d4ddfa21da4170b5e387f146abf6f83eeb8319d2bba",
+  "labels/scene_000011.jsonl": "f4d7c6f7608db0556e1290fe57fbaa7457cebcfb768ed47f8c5c929b483fe81d",
+  "labels/scene_000013.jsonl": "6ba021acb2cc852b682da107e24a758611a64b41a05a11584558493197f3dd6f",
+  "labels/scene_000014.jsonl": "74c4f0a8d3c55574d822785377599aea2fcae3a307956e5f89919269510f065e",
+  "labels/scene_000016.jsonl": "ac53730e4ff08b0341f74b951d6bd08227a93cf09e0d2ed2c74ad61211b17c09",
+  "labels/scene_000017.jsonl": "647e8228dcb65b532bd44950989a5e4ba57c55612edd65f5b1458e9b0598855a",
+  "labels/scene_000018.jsonl": "106c63c4fa58fd534d5890911bb9dd82cc8f0eb312bff6923367559c40d77f8e",
+  "labels/scene_000020.jsonl": "6d39cfec2b1fbbd3978e0f070ed46101059a28e171554b087dccb96f7a86ebfd"
+ },
+ "set_sha256": "64b07592656b9a3ad91c8ea2848f58752a4e34c812aa951cce5428703b8d4518",
+ "n_frames": 5040,
+ "n_instances": 39494,
+ "instances_per_frame": {
+  "mean": 7.836,
+  "max": 23,
+  "n_empty_frames": 1
+ },
+ "seconds_this_run": 674.3
+}

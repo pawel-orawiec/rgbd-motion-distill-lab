@@ -1,0 +1,11 @@
+{
+ "source": {
+  "url": "https://repo.roboflow.com/rfdetr/rf-detr-seg-n-ft.pth",
+  "sha256": "a44613a4ecd6b5ba61a62002c600b0b6cb7a9da2936a45317ec4b62c635fb99b",
+  "licence": "Apache-2.0"
+ },
+ "stem_key": "backbone.0.encoder.encoder.embeddings.patch_embeddings.projection.weight",
+ "num_channels": 4,
+ "init": "RGB filters copied unchanged; height filter all zeros",
+ "widened_sha256": "0e69abc3c109f9680f2c35e2646ff91dd1fe6ad450797496e6e04f81ed8a2c7d"
+}

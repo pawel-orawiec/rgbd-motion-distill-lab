@@ -1,0 +1,88 @@
+{
+ "provenance": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "7f183277e86334282e9a0247c23ec008c17d2e7e",
+  "gpu_name": "NVIDIA A100-SXM4-40GB",
+  "compute_capability": [
+   8,
+   0
+  ],
+  "gpu_total_memory_gib": 39.49,
+  "driver": "580.82.07",
+  "platform": "colab_a100_sm80"
+ },
+ "lock_file": "benchmarks/frozen/rgbd-eval-v1.lock.json",
+ "lock_file_sha256": "59cb3e26966272bb95d9f3c45810683ff10f46ab02f530fb7a41153da2d29a06",
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "split": "train_distill+val_tune",
+ "debug_limit": 0,
+ "k_per_frame": 4,
+ "draw_config": {
+  "p_static": 0.2,
+  "speed_mm_s": [
+   50.0,
+   250.0
+  ],
+  "tau_dc_s": [
+   0.0,
+   0.03333333333333333
+  ],
+  "t_ro_s": [
+   0.02,
+   0.03
+  ],
+  "t_exp_s": [
+   0.002,
+   0.008
+  ],
+  "yaw_max_deg": 15.0,
+  "p_compensate": 0.5,
+  "sigma_tau_s": 0.001,
+  "sigma_t_ro_s": 0.0005,
+  "sigma_speed_rel": 0.02,
+  "stereo_baseline_mm": 50.0,
+  "sigma_disp_px": 0.1,
+  "noise_scale_max": 1.0,
+  "edge_jump_mm": 10.0,
+  "dropout_max": 0.3,
+  "blur_max_step_px": 0.5
+ },
+ "depth_tuning_file_sha256": "9aa123f9f7f1ced93e85c549bcadb5080976771fffff8fd9f7c1eaaef3f21bb2",
+ "label_manifest_sha256": "2fa4986f23c327bd5637906254f649da21940056bdee2031f5d792e4d8911dea",
+ "splits": {
+  "valid": {
+   "folder": "valid",
+   "n_images": 648,
+   "n_annotations": 4536,
+   "n_crowd": 0,
+   "annotations_sha256": "4370a062092afc7996af15c8fa0a8ff7077d096f439f7606d5965ee935e433d3"
+  },
+  "student_static": {
+   "folder": "train",
+   "n_images": 20160,
+   "n_annotations": 157976,
+   "n_crowd": 0,
+   "annotations_sha256": "34dab90646bde43e2717ddc3a7c346952e53742e03511497f39bed92b8cc9d2d"
+  },
+  "student_motion_aware": {
+   "folder": "train",
+   "n_images": 20160,
+   "n_annotations": 157976,
+   "n_crowd": 0,
+   "annotations_sha256": "b20e7616819ac43b13a2e97be49b9e62187fe97196ba0650a494f4f43044525f"
+  },
+  "student_gt_ref": {
+   "folder": "train",
+   "n_images": 20160,
+   "n_annotations": 145892,
+   "n_crowd": 6324,
+   "annotations_sha256": "a88a30eddbab10cc0d65f9d3eba9267037647d985e97125b2b463c7c06bf0915"
+  }
+ },
+ "vendor_test_folder": "symlink to valid/ (the vendor trainer requires one); test_eval is never rendered",
+ "seconds": 3589.1
+}
