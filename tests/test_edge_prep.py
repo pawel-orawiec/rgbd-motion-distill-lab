@@ -88,6 +88,46 @@ def test_robust_centroids_match_evaluator() -> None:
             assert np.abs(got[i] - ref).max() < 0.05
 
 
+def _dense_centroids(masks: torch.Tensor, depth: torch.Tensor) -> torch.Tensor:
+    """The first, full-image ``nanmedian`` form of ``robust_centroids`` (R3 val run 1)."""
+    sel = masks.bool() & (depth > 0)[None]
+    z = torch.where(sel, depth[None], torch.full_like(depth[None], float("nan"))).flatten(1)
+    med = torch.nanmedian(z, dim=1).values
+    mad = 1.4826 * torch.nanmedian((z - med[:, None]).abs(), dim=1).values
+    cut = torch.clamp(3.0 * mad, min=2.0)
+    keep = sel.flatten(1) & ((z - med[:, None]).abs() <= cut[:, None])
+    cnt = keep.sum(1)
+    u, v = CAM.pixel_grid(dtype=torch.float32, device=depth.device)
+    zz = torch.where(keep, z, torch.zeros_like(z))
+    x = ((u.flatten() - CAM.cx) / CAM.fx)[None] * zz
+    y = ((v.flatten() - CAM.cy) / CAM.fy)[None] * zz
+    den = cnt.clamp(min=1).to(torch.float32)
+    out = torch.stack([x.sum(1) / den, y.sum(1) / den, zz.sum(1) / den], dim=1)
+    return torch.where((cnt >= 20)[:, None], out, torch.full_like(out, float("nan")))
+
+
+def test_robust_centroids_equal_dense_form() -> None:
+    from rgbd_lab.edge.prep import robust_centroids
+
+    _, depth = _scene(7)
+    d = depth.clone().to(torch.float32)
+    d[17, 22] = 950.0
+    d[40:43, 55:58] = 0.0  # holes inside a mask
+    masks = torch.zeros((5, CAM.height, CAM.width), dtype=torch.bool)
+    masks[0, 15:30, 20:40] = True  # even count
+    masks[1, 35:50, 50:69] = True  # odd count
+    masks[2, 0:2, 0:3] = True  # too few points
+    masks[4, 10:20, 10:20] = True  # mask 3 stays empty
+    got = robust_centroids(masks, d, CAM)
+    ref = _dense_centroids(masks, d)
+    assert torch.equal(torch.isnan(got), torch.isnan(ref))
+    ok = ~torch.isnan(ref)
+    assert (got[ok] - ref[ok]).abs().max() < 1e-3
+    empty = robust_centroids(masks, torch.zeros_like(d), CAM)
+    assert empty.shape == (5, 3) and torch.isnan(empty).all()
+    assert robust_centroids(masks[:0], d, CAM).shape == (0, 3)
+
+
 def test_kernel_parity_rules() -> None:
     from rgbd_lab.edge.prep import VENDOR_MEANS, VENDOR_STDS, kernel_parity
 

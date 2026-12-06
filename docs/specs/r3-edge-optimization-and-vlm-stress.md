@@ -341,3 +341,17 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   its per-frame jsonl. Per-frame kernel statistics now live in that file too, so a resumed
   summary covers all frames. Silent corruption would show up as accuracy drift against both
   references.
+- 2026-12-06 finding: the first complete L4 `val_tune` run (attempt 1 on `942099d`, kept as
+  `val_run1`) selected `bf16_compile`. At p50 its stages were: plane 2.7 ms, Triton prep 0.8 ms,
+  network 5.45 ms, centroids 5.8 ms; end to end 14.8 ms p50 and 18.6 ms p99. S7 was as slow as
+  the network. The L4 profile put 90% of S7's GPU time in two full-image `torch.nanmedian` calls,
+  about 2 ms each, plus 0.9 ms to stack and upload the masks. `fp8_l4_mixed` and `int8_ptq`
+  failed the accuracy limits, and their 0.01 ms S7 times show they return almost no detections.
+- 2026-12-06 decision: `robust_centroids` now compacts the masked pixels with one `nonzero` and
+  takes the per-mask lower medians from one sort of `mask_index * 2**20 + value` (float64). It
+  is the same estimator: a CPU test checks it against the dense form, with the same NaN pattern
+  and within 1e-3 mm, and on the L4 it differs from the dense form by at most 6e-5 mm. Measured
+  on the L4 for 7 masks: 4.55 → 1.52 ms on the GPU, 5.5 → 2.5 ms with the upload included. `val`
+  is re-run in full under the same rule, because S7 is shared by every variant and by the H4
+  baseline. Run 1 is kept as evidence, and `test_eval` has not been touched (why: S7 is
+  pipeline code this gate owns; making it faster changes no estimator, threshold or limit).

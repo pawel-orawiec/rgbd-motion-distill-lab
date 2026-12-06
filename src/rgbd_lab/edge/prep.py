@@ -210,24 +210,39 @@ def robust_centroids(
     """Batched on-device version of ``robust_centroid_mm`` for ``masks (N, H, W)`` -> ``(N, 3)``.
 
     Same estimator (median/MAD depth filter, mean of the kept back-projected points, NaN below
-    ``min_points``). ``torch.nanmedian`` takes the lower middle value for even counts where NumPy
-    averages the two, which only moves the outlier cut-off; used for S7 timing (spec R3 §1).
+    ``min_points``), using only the masked pixels. One ``nonzero`` compacts them; the per-mask
+    medians come from one sort of ``mask_index * 2**20 + value`` (float64, exact for depths below
+    about 1 km), so each mask's values stay contiguous and ordered. The lower middle value is
+    taken for even counts, as ``torch.nanmedian`` does, where NumPy averages the two; that only
+    moves the outlier cut-off. Used for S7 timing (spec R3 §1).
     """
     n = masks.shape[0]
+    nan = torch.full((n, 3), float("nan"), dtype=torch.float32, device=depth_mm.device)
     if n == 0:
-        return torch.zeros((0, 3), dtype=torch.float32, device=depth_mm.device)
+        return nan
     depth = depth_mm.to(torch.float32)
     sel = masks.bool() & (depth > 0)[None]
-    z = torch.where(sel, depth[None], torch.full_like(depth[None], float("nan"))).flatten(1)
-    med = torch.nanmedian(z, dim=1).values
-    mad = 1.4826 * torch.nanmedian((z - med[:, None]).abs(), dim=1).values
+    mi, pix = sel.flatten(1).nonzero(as_tuple=True)  # ordered by mask, then pixel
+    if mi.numel() == 0:
+        return nan
+    z = depth.flatten()[pix]
+    cnt = torch.bincount(mi, minlength=n)
+    mid = (torch.cumsum(cnt, 0) - cnt + (cnt - 1).clamp(min=0) // 2).clamp(max=mi.numel() - 1)
+    off = mi.to(torch.float64) * float(2**20)
+
+    def lower_median(x: Tensor) -> Tensor:
+        return (torch.sort(off + x.to(torch.float64)).values - off).to(torch.float32)[mid]
+
+    med = lower_median(z)
+    dev = (z - med[mi]).abs()
+    mad = 1.4826 * lower_median(dev)
     cut = torch.clamp(mad_k * mad, min=z_floor_mm)
-    keep = sel.flatten(1) & ((z - med[:, None]).abs() <= cut[:, None])
-    cnt = keep.sum(1)
-    u, v = cam.pixel_grid(dtype=torch.float32, device=depth.device)
-    zz = torch.where(keep, z, torch.zeros_like(z))
-    x = ((u.flatten() - cam.cx) / cam.fx)[None] * zz
-    y = ((v.flatten() - cam.cy) / cam.fy)[None] * zz
-    denom = cnt.clamp(min=1).to(torch.float32)
-    out = torch.stack([x.sum(1) / denom, y.sum(1) / denom, zz.sum(1) / denom], dim=1)
-    return torch.where((cnt >= min_points)[:, None], out, torch.full_like(out, float("nan")))
+    keep = (dev <= cut[mi]).to(torch.float64)
+    zk = z.to(torch.float64) * keep
+    u = (pix % cam.width).to(torch.float64)
+    v = (pix // cam.width).to(torch.float64)
+    vals = torch.stack([(u - cam.cx) / cam.fx * zk, (v - cam.cy) / cam.fy * zk, zk, keep], dim=1)
+    acc = torch.zeros((n, 4), dtype=torch.float64, device=depth.device).index_add_(0, mi, vals)
+    kept = acc[:, 3]
+    out = (acc[:, :3] / kept.clamp(min=1.0)[:, None]).to(torch.float32)
+    return torch.where((kept >= min_points)[:, None], out, nan)
