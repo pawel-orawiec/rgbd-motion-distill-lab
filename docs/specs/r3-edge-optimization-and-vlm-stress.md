@@ -373,3 +373,15 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   uses the same path. `val` is re-run as run 3 under the same rule, and `test_eval` is still
   untouched (why: this removes a host round trip that the profile shows; the estimator,
   thresholds and limits are unchanged).
+- 2026-12-06 finding: `val` run 3 (`219b2e0`). Every variant passed the device-path check, 24
+  frame-conditions each. `fp8_l4_mixed` and `int8_ptq` passed only trivially, because both paths
+  return 0 masks. The rule selected `bf16_compile` at 9.24 ms p50 / 9.82 ms p99 end to end, with
+  0.4% of frames over 10 ms. Its stages at p50: plane 2.75 ms, Triton prep 0.85 ms, network +
+  postprocess 3.78 ms, centroids 1.79 ms. `fp32_vendor` reached 11.07 ms p99. Against
+  `bf16_eager` + torch prep (31.4 ms p99) `bf16_compile` is 3.19× faster, and both accuracy
+  limits hold against both references.
+- 2026-12-06 decision: the pipeline is frozen at `219b2e0`, and the one-time `test_eval` record
+  runs now with no further changes. The `val_tune` p99 margin is only 0.18 ms, so H4's latency
+  criterion may go either way on `test_eval`; whatever the result, it is reported as measured
+  (why: tuning ends where the test begins; three `val` runs are kept as evidence of how the
+  pipeline got here).
