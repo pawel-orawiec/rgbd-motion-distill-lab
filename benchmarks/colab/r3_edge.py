@@ -263,7 +263,7 @@ def calibration_batch(lock: dict[str, Any], root: Path, dcfg: DepthBaselineConfi
     out = []
     for i, fr in enumerate(frames[:N_CALIB]):
         fr.verify()
-        seed = f"{CALIB_TAG}|{fr.key}"
+        seed = hashlib.sha256(f"{CALIB_TAG}|{fr.key}".encode()).hexdigest()[:16]
         d = draw_sample(seed, fr.support_plane[:3], motion=bool(i % 2))
         x = render_rgbh(fr.rgb(), fr.depth(), fr.cam, d, dcfg, device=r0.DEVICE)
         out.append(student_batch(torch.from_numpy(x).permute(2, 0, 1))[0].numpy())

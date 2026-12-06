@@ -313,3 +313,8 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   call on the same VM, so the selection record is checked before the one-time `test_eval` run.
   The VLM protocol is dry-run on CPU with `val_tune` crops only (`--vlm-split val_tune`).
 
+- 2026-12-06 deviation: the first L4 `val` call failed while building the INT8 calibration
+  batch: `draw_sample` takes a 16-hex-digit seed and got the plain tag string. The seed is now
+  the first 16 hex digits of SHA-256(`r3-calib-v1|<frame>`); the frame order rule is unchanged.
+  The CPU dry run had not reached this path (no `train_distill` scenes locally). Nothing was
+  measured or written before the failure.
