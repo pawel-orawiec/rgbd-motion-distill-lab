@@ -134,9 +134,31 @@ def build_roofline(r: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _history_row(label: str, v: dict[str, Any]) -> dict[str, Any]:
+    sel = v["selection"]["selected"]
+    t = v["timing"]
+    base = t.get(BASELINE, {}).get("e2e", {}).get("p99_ms")
+    p99 = t[sel]["e2e"]["p99_ms"] if sel in t else None
+    return {
+        "run": label,
+        "git_commit": v["provenance"].get("git_commit"),
+        "selected": sel,
+        "stages_p50_ms": {s: t[sel][s]["p50_ms"] for s in STAGES} if sel in t else None,
+        "e2e_p99_ms": p99,
+        "baseline_p99_ms": base,
+        "speedup_vs_baseline": base / p99 if base and p99 else None,
+    }
+
+
 def build_r3_summary(art: Path, repo: Path) -> dict[str, Any]:
     sources: list[dict[str, str]] = []
+    history = [
+        _history_row(p.name.split("_")[1], _read(art / "history", p.name, sources, repo))
+        for p in sorted((art / "history").glob("val_run*_variants_val.json"))
+    ]
     val = _read(art, "variants_val.json", sources, repo)
+    if val is not None:
+        history.append(_history_row("final", val))
     kernel = _read(art, "kernel_parity.json", sources, repo)
     test = _read(art, "variants_test.json", sources, repo)
     roofs = [
@@ -148,6 +170,7 @@ def build_r3_summary(art: Path, repo: Path) -> dict[str, Any]:
         "lock_content_sha256": None if val is None else val["lock_content_sha256"],
         "checkpoint": None if val is None else val["checkpoint"],
         "val_tune": None if val is None else build_val(val),
+        "val_history": history,
         "kernel": None if kernel is None else build_kernel(kernel),
         "test_eval": None if test is None else build_test(test),
         "roofline": roofs,
@@ -274,6 +297,25 @@ def _val_lines(v: dict[str, Any]) -> list[str]:
         "",
     ]
     return lines
+
+
+def _history_lines(rows: list[dict[str, Any]]) -> list[str]:
+    lines = [
+        "### How the pipeline got here (`val_tune` runs, same rule each time)",
+        "",
+        "| Run | commit | selected | plane / prep / network / centroids p50 ms | e2e p99 ms "
+        f"| `{BASELINE}` p99 ms | speed-up |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        st = r["stages_p50_ms"] or {}
+        stages = " / ".join(_f(st.get(s)) for s in STAGES[:-1])
+        lines.append(
+            f"| {r['run']} | `{str(r['git_commit'])[:7]}` | `{r['selected']}` | {stages} "
+            f"| {_f(r['e2e_p99_ms'])} | {_f(r['baseline_p99_ms'])} "
+            f"| {_f(r['speedup_vs_baseline'])}× |"
+        )
+    return [*lines, ""]
 
 
 def _kernel_lines(k: dict[str, Any]) -> list[str]:
@@ -425,6 +467,8 @@ def render_r3_markdown(summary: dict[str, Any]) -> str:
             lines += fn(summary[key])
         else:
             lines += [f"## `{key}`: pending", ""]
+        if key == "val_tune" and len(summary.get("val_history", [])) > 1:
+            lines += _history_lines(summary["val_history"])
         if key == "test_eval":
             lines += _roof_lines(summary["roofline"]) if summary["roofline"] else []
     lines += ["Sources:", ""]

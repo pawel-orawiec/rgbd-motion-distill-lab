@@ -1,0 +1,34 @@
+{
+ "checkpoint_sha256": "c11740bca51d1092be111623bbfe45992210022c18c01c7baaddba119e496e17",
+ "selected": "bf16_compile",
+ "variants": [
+  "bf16_compile",
+  "bf16_eager",
+  "bf16_inductor",
+  "fp32_eager",
+  "fp32_vendor",
+  "fp8_l4",
+  "fp8_l4_mixed",
+  "int8_ptq",
+  "int8_ptq_mixed",
+  "int8_qdq_onnx",
+  "onnx_ort"
+ ],
+ "onnx": {
+  "onnx_ort": "b609374acd42ec6021da346de690bf55da4ea3d8ce8fd55c126ce6df246e95c4",
+  "int8_qdq_onnx": "154a817bd18ad69e67b5399c573ff2a2fa7d0c9ad0e979b4214917f8699d2db3"
+ },
+ "device_path": {
+  "fp32_vendor": true,
+  "fp32_eager": true,
+  "bf16_eager": true,
+  "bf16_compile": true,
+  "bf16_inductor": true,
+  "fp8_l4": true,
+  "fp8_l4_mixed": true,
+  "int8_ptq": true,
+  "int8_ptq_mixed": true,
+  "onnx_ort": true,
+  "int8_qdq_onnx": true
+ }
+}

@@ -1,0 +1,101 @@
+{
+ "provenance": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "942099d8b0b1b6df483733657e463fe7965e38ea",
+  "gpu_name": "NVIDIA L4",
+  "compute_capability": [
+   8,
+   9
+  ],
+  "gpu_total_memory_gib": 22.03,
+  "driver": "580.82.07",
+  "platform": "colab_l4_sm89"
+ },
+ "lock_file": "benchmarks/frozen/rgbd-eval-v1.lock.json",
+ "lock_file_sha256": "59cb3e26966272bb95d9f3c45810683ff10f46ab02f530fb7a41153da2d29a06",
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "split": "val_tune",
+ "stage": "kernel",
+ "row_iters": 4,
+ "block": 1024,
+ "n_frame_conditions": 972,
+ "vs_torch_reference": {
+  "max_level_diff": 1.0,
+  "max_frac_pixels_differing": 0.00016975308244582266,
+  "mean_frac_pixels_differing": 8.257244505859766e-05,
+  "norm_input_max_abs_after_resize": 0.017170429229736328,
+  "float_parity": {
+   "rule": "kernel floats before rounding within 1e-3 of the reference on the normalised input, uint8 = the kernel's own floats rounded half to even, uint8 differences <= 1 level (spec R3 \u00a72)",
+   "normalised_max_abs": 0.0005684979842044413,
+   "levels_max_abs": 0.03261756896972656,
+   "kernel_rounding_consistent": true,
+   "u8_max_frac_differing": 0.00025977366255144034,
+   "passes": true
+  }
+ },
+ "vs_r2_path": {
+  "max_level_diff": 1.0,
+  "max_frac_pixels_differing": 0.0001838991738623008,
+  "mean_frac_pixels_differing": 9.406250503073618e-05
+ },
+ "prep_timing": {
+  "upload": {
+   "n_timed": 972,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 0.8488947376541928,
+   "p50_ms": 0.8447680002063862,
+   "p95_ms": 0.8949000997290568,
+   "p99_ms": 0.9225900599176384,
+   "max_ms": 0.9897449999698438,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 0.0,
+   "peak_vram_gib": 0.7054276466369629
+  },
+  "prep_torch": {
+   "n_timed": 972,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 2.5102633343776537,
+   "p50_ms": 3.26557349990253,
+   "p95_ms": 3.4165390997259237,
+   "p99_ms": 3.5541530504724492,
+   "max_ms": 4.3591749999905005,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 0.0,
+   "peak_vram_gib": 0.7054276466369629
+  },
+  "prep_triton": {
+   "n_timed": 972,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 0.685344706775844,
+   "p50_ms": 0.6879279999338905,
+   "p95_ms": 0.7393578501250886,
+   "p99_ms": 0.7740143895989601,
+   "max_ms": 2.611431999866909,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 0.0,
+   "peak_vram_gib": 0.7054276466369629
+  },
+  "prep_r2_path": {
+   "n_timed": 972,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 13.326185369352087,
+   "p50_ms": 9.367026499603526,
+   "p95_ms": 22.587956199731707,
+   "p99_ms": 23.355535229729863,
+   "max_ms": 25.09692100011307,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 0.4074074074074074,
+   "peak_vram_gib": 0.7054276466369629
+  }
+ },
+ "task_metrics": "triton prep feeds every variant in variants_val.json; fp32_vendor there is directly comparable with the R2 freeze",
+ "debug_limit": 0
+}
