@@ -200,7 +200,7 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
 - [ ] Triton kernel + interpreter tests (after `triton` is in the lockfile — brief approval).
 - [ ] Variant builders (BF16, compile, FP8, INT8 PTQ, ONNX) and parity checks; CPU dry run
       on a tiny stand-in network.
-- [ ] Selection and H4 code with synthetic-evidence tests.
+- [x] Selection and H4 code with synthetic-evidence tests (`rgbd_lab.edge.selection`).
 - [ ] VLM crop sampler, question set and scorer; CPU tests with a stub model.
 - [ ] L4 job (profiling, kernel, variants on `val_tune`, freeze, `test_eval` record, VLM).
 - [ ] A100 roofline job.
@@ -229,3 +229,7 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   to 0.5/255, which after normalisation exceeds the 1e-3 parity limit, and the student was
   trained on rounded inputs.) The CPU reference matches the R1/R2 path exactly, apart from
   rounding ties (≤ 1 level on < 0.1% of pixels), with `K = 4` row iterations.
+- 2026-12-06 decision (provisional, draft brief rgbd-r3): the §4 limits, selection rule, FP8
+  tie-break and H4 verdict are committed as code (`rgbd_lab.edge.selection`) before any R3
+  GPU run, so the rule cannot drift once results are seen. Centroid drift reuses the R1
+  motion-only measure with the reference run in place of the static frame.
