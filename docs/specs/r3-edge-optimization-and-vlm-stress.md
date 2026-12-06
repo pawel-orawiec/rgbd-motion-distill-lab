@@ -327,3 +327,17 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   time. A running log tail therefore blocks any other call on that VM, which caused the earlier
   30-minute "hang". To act on the VM mid-job, restart the kernel first; the job runs in its own
   process session and survives the restart.
+- 2026-12-06 finding: the fourth L4 `val` call (cold compile caches) crashed with a CUDA illegal
+  memory access on its first warm-up frame, before any frame was timed or scored. Two-frame
+  `val_tune` debug runs on the same VM could not reproduce it:
+  - each part alone passed with `CUDA_LAUNCH_BLOCKING=1`: Triton prep + FP32 eager, the vendor
+    CUDA-graph path, ONNX Runtime;
+  - with normal launches, these combinations passed: vendor + BF16 CUDA graph, INT8, vendor +
+    INT8, all torch variants together, vendor + both ONNX variants, and the full list in one
+    process.
+
+  No deterministic cause was found. It is treated as intermittent: the L4 job reruns a crashed
+  stage up to three times and logs each attempt in `attempts.log`, and every sweep resumes from
+  its per-frame jsonl. Per-frame kernel statistics now live in that file too, so a resumed
+  summary covers all frames. Silent corruption would show up as accuracy drift against both
+  references.

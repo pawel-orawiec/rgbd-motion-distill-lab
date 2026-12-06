@@ -565,9 +565,6 @@ def stage_val(args: argparse.Namespace) -> None:
 
     sweep = out / "r3_val.jsonl"
     done = {ln["frame"] for ln in read_lines(sweep)}
-    kernel: dict[str, list[float]] = {"max_level_diff_vs_ref": [], "frac_diff_vs_ref": []}
-    kernel.update({"max_level_diff_vs_r2": [], "frac_diff_vs_r2": [], "norm_max_abs_vs_ref": []})
-    kp_runs: list[dict[str, Any]] = []
     t_start = time.perf_counter()
     with open(sweep, "a", encoding="utf-8") as fh:
         for i, (fr, entry) in enumerate(frames):
@@ -591,22 +588,22 @@ def stage_val(args: argparse.Namespace) -> None:
                 d_ref = (tri.to(torch.int16) - ref.to(torch.int16)).abs()
                 r2t = torch.from_numpy(r2x).permute(2, 0, 1).to(r0.DEVICE).to(torch.int16)
                 d_r2 = (tri.to(torch.int16) - r2t).abs()
-                kp_runs.append(
-                    kernel_parity(
+                line.setdefault("kernel", {})[c.key] = {
+                    "parity": kernel_parity(
                         tri,
                         triton_prep(rgb_t, depth_t, fr.cam, plane, c.est, levels=True),
                         fused_prep_levels(rgb_t, depth_t, fr.cam, plane, c.est),
                         VENDOR_MEANS,
                         VENDOR_STDS,
-                    )
-                )
-                kernel["max_level_diff_vs_ref"].append(float(d_ref.max()))
-                kernel["frac_diff_vs_ref"].append(float((d_ref > 0).float().mean()))
-                kernel["max_level_diff_vs_r2"].append(float(d_r2.max()))
-                kernel["frac_diff_vs_r2"].append(float((d_r2 > 0).float().mean()))
-                kernel["norm_max_abs_vs_ref"].append(
-                    float((student_batch(tri) - student_batch(ref)).abs().max())
-                )
+                    ),
+                    "max_level_diff_vs_ref": float(d_ref.max()),
+                    "frac_diff_vs_ref": float((d_ref > 0).float().mean()),
+                    "max_level_diff_vs_r2": float(d_r2.max()),
+                    "frac_diff_vs_r2": float((d_r2 > 0).float().mean()),
+                    "norm_max_abs_vs_ref": float(
+                        (student_batch(tri) - student_batch(ref)).abs().max()
+                    ),
+                }
                 ms: dict[str, Any] = {
                     "prep_torch": (t1 - t0) * 1e3,
                     "prep_triton": (t2 - t1) * 1e3,
@@ -638,6 +635,18 @@ def stage_val(args: argparse.Namespace) -> None:
 
     # Accuracy per variant against both references, per condition.
     conds = [f"{c}/{m}" for c, m in VAL_CONDS]
+    kstats = [k for ln in lines for k in ln["kernel"].values()]
+    kernel = {
+        key: [k[key] for k in kstats]
+        for key in (
+            "max_level_diff_vs_ref",
+            "frac_diff_vs_ref",
+            "max_level_diff_vs_r2",
+            "frac_diff_vs_r2",
+            "norm_max_abs_vs_ref",
+        )
+    }
+    kp_runs = [k["parity"] for k in kstats]
     accuracy: dict[str, Any] = {}
     for n in variants:
         accuracy[n] = {}
