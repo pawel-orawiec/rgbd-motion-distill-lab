@@ -2,9 +2,11 @@
 
 Per depth pixel, in one pass: fill invalid depth, back-project, solve the rolling-shutter row
 with ``ITERS`` fixed-point steps, sample the RGB image bilinearly (zeros outside, as
-``grid_sample(align_corners=True)``), round to uint8, and encode the height above the support
-plane at 0.5 mm per level. Output ``(4, H, W)`` uint8, identical in meaning to
-:func:`rgbd_lab.edge.prep.fused_prep`, which is the parity reference.
+``grid_sample(align_corners=True)``), round to uint8 (half to even, as ``torch.round`` in the
+R2 path), and encode the height above the support plane at 0.5 mm per level. Output
+``(4, H, W)`` uint8, identical in meaning to :func:`rgbd_lab.edge.prep.fused_prep`, which is
+the parity reference. ``levels=True`` stores the float values before rounding instead, for the
+parity check against :func:`rgbd_lab.edge.prep.fused_prep_levels`.
 
 When no CUDA device is visible the module switches Triton to its interpreter before the kernel
 is defined, so the same kernel runs in CPU-only tests (the workstation GPU is never used).
@@ -44,6 +46,15 @@ def _tap(rgb_ptr, xi, yi, w_, H, W, m):  # type: ignore[no-untyped-def]
     return w_in * r, w_in * g, w_in * b
 
 
+@triton.jit
+def _rne(x):  # type: ignore[no-untyped-def]
+    """Round half to even (``torch.round``), built from floor so the interpreter runs it too."""
+    f = tl.floor(x)
+    d = x - f
+    odd = f - 2.0 * tl.floor(f * 0.5)
+    return tl.where(d > 0.5, f + 1.0, tl.where(d < 0.5, f, f + odd))
+
+
 @triton.jit  # type: ignore[untyped-decorator]
 def _fused_prep_kernel(  # type: ignore[no-untyped-def]
     rgb_ptr,
@@ -67,6 +78,7 @@ def _fused_prep_kernel(  # type: ignore[no-untyped-def]
     t_ro,
     inv_level,
     STATIC: tl.constexpr,
+    LEVELS: tl.constexpr,
     ITERS: tl.constexpr,
     BLOCK: tl.constexpr,
 ):
@@ -101,16 +113,22 @@ def _fused_prep_kernel(  # type: ignore[no-untyped-def]
         r1, g1, b1 = _tap(rgb_ptr, x0 + 1.0, y0, wx * (1.0 - wy), H, W, m)
         r2, g2, b2 = _tap(rgb_ptr, x0, y0 + 1.0, (1.0 - wx) * wy, H, W, m)
         r3, g3, b3 = _tap(rgb_ptr, x0 + 1.0, y0 + 1.0, wx * wy, H, W, m)
-        r = tl.floor(tl.minimum(tl.maximum(r0 + r1 + r2 + r3, 0.0), 255.0) + 0.5)
-        g = tl.floor(tl.minimum(tl.maximum(g0 + g1 + g2 + g3, 0.0), 255.0) + 0.5)
-        b = tl.floor(tl.minimum(tl.maximum(b0 + b1 + b2 + b3, 0.0), 255.0) + 0.5)
+        r = tl.minimum(tl.maximum(r0 + r1 + r2 + r3, 0.0), 255.0)
+        g = tl.minimum(tl.maximum(g0 + g1 + g2 + g3, 0.0), 255.0)
+        b = tl.minimum(tl.maximum(b0 + b1 + b2 + b3, 0.0), 255.0)
     h = nx * x + ny * y + nz * z + pd
     h = tl.where(valid, h, 0.0)
-    code = tl.minimum(tl.maximum(tl.floor(h * inv_level + 0.5), 0.0), 255.0)
-    tl.store(out_ptr + idx, r.to(tl.uint8), mask=m)
-    tl.store(out_ptr + n + idx, g.to(tl.uint8), mask=m)
-    tl.store(out_ptr + 2 * n + idx, b.to(tl.uint8), mask=m)
-    tl.store(out_ptr + 3 * n + idx, code.to(tl.uint8), mask=m)
+    code = tl.minimum(tl.maximum(h * inv_level, 0.0), 255.0)
+    if LEVELS:
+        tl.store(out_ptr + idx, r, mask=m)
+        tl.store(out_ptr + n + idx, g, mask=m)
+        tl.store(out_ptr + 2 * n + idx, b, mask=m)
+        tl.store(out_ptr + 3 * n + idx, code, mask=m)
+    else:
+        tl.store(out_ptr + idx, _rne(r).to(tl.uint8), mask=m)
+        tl.store(out_ptr + n + idx, _rne(g).to(tl.uint8), mask=m)
+        tl.store(out_ptr + 2 * n + idx, _rne(b).to(tl.uint8), mask=m)
+        tl.store(out_ptr + 3 * n + idx, _rne(code).to(tl.uint8), mask=m)
 
 
 def fused_prep_triton(
@@ -123,15 +141,20 @@ def fused_prep_triton(
     iters: int = DEFAULT_ROW_ITERS,
     block: int = DEFAULT_BLOCK,
     out: Tensor | None = None,
+    levels: bool = False,
 ) -> Tensor:
-    """Triton version of :func:`rgbd_lab.edge.prep.fused_prep` (same arguments, same output)."""
+    """Triton version of :func:`rgbd_lab.edge.prep.fused_prep` (same arguments, same output).
+
+    ``levels=True`` returns the float32 values before rounding (``fused_prep_levels``).
+    """
     h, w = cam.height, cam.width
     if tuple(rgb_u8.shape) != (h, w, 3) or tuple(depth_mm.shape) != (h, w):
         raise ValueError("rgb (H, W, 3) and depth (H, W) must match the camera grid")
     rgb = rgb_u8.contiguous()
     depth = depth_mm.to(torch.float32).contiguous()
     if out is None:
-        out = torch.empty((4, h, w), dtype=torch.uint8, device=rgb.device)
+        dtype = torch.float32 if levels else torch.uint8
+        out = torch.empty((4, h, w), dtype=dtype, device=rgb.device)
     static = params is None or params.speed_mm_s == 0
     vel = (
         (0.0, 0.0, 0.0) if params is None else tuple(params.velocity(dtype=torch.float64).tolist())
@@ -160,6 +183,7 @@ def fused_prep_triton(
         0.0 if params is None else params.t_ro_s,
         1.0 / HEIGHT_MM_PER_LEVEL,
         STATIC=static,
+        LEVELS=levels,
         ITERS=iters,
         BLOCK=block,
     )

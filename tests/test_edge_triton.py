@@ -8,7 +8,13 @@ import torch
 
 from rgbd_lab.baselines.depth_geometric import DepthBaselineConfig
 from rgbd_lab.distill.height import height_above_plane
-from rgbd_lab.edge.prep import fused_prep
+from rgbd_lab.edge.prep import (
+    VENDOR_MEANS,
+    VENDOR_STDS,
+    fused_prep,
+    fused_prep_levels,
+    kernel_parity,
+)
 from rgbd_lab.edge.triton_prep import fused_prep_triton
 from rgbd_lab.physics.camera import Camera
 from rgbd_lab.physics.motion import MotionParams, belt_dir_from_yaw
@@ -45,6 +51,11 @@ def test_triton_matches_reference(params: MotionParams | None) -> None:
     diff = (out - ref).abs()
     assert int(diff.max()) <= 1  # uint8 rounding ties only (spec R3 §2)
     assert float((diff > 0).float().mean()) < 1e-3
+    lv = fused_prep_triton(rgb, depth, CAM, plane, params, block=256, levels=True)
+    ref_lv = fused_prep_levels(rgb, depth, CAM, plane, params)
+    rep = kernel_parity(out.to(torch.uint8), lv, ref_lv, VENDOR_MEANS, VENDOR_STDS)
+    assert rep["passes"], rep
+    assert rep["levels_max_abs"] < 1e-2
 
 
 def test_triton_rejects_wrong_shapes() -> None:

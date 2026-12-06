@@ -18,7 +18,7 @@ DRIFT_LIMIT_MM = 0.3  # p95 centroid drift against the reference run, strictly b
 P99_BUDGET_MS = 10.0  # end-to-end batch-1 p99 on L4, strictly below
 SPEEDUP_ALT = 2.5  # plan's alternative: p99 speed-up over bf16_eager + PyTorch prep
 TIE_MS = 0.1  # p99 ties go to variants that run without native FP8
-FP8_VARIANTS = frozenset({"fp8_l4"})
+FP8_VARIANTS = frozenset({"fp8_l4", "fp8_l4_mixed"})
 REFERENCES = ("fp32_vendor", "bf16_eager")  # limits must hold against both (spec R3 §4)
 
 

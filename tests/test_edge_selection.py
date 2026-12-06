@@ -78,3 +78,11 @@ def test_h4_verdict() -> None:
     assert v["verdict"] == "met" and v["latency_met_by"] == "speedup"
     assert h4_verdict(11.0, 20.0, ok)["verdict"] == "missed"
     assert h4_verdict(8.0, 12.0, {**ok, "v250_t33.3": {"passes": False}})["verdict"] == "missed"
+
+
+def test_mixed_fp8_also_loses_ties() -> None:
+    cands = {
+        "fp8_l4_mixed": {"p99_ms": 6.00, "passes": True},
+        "int8_ptq": {"p99_ms": 6.05, "passes": True},
+    }
+    assert select_variant(cands)["selected"] == "int8_ptq"

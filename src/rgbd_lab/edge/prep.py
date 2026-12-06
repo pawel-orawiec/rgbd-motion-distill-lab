@@ -17,6 +17,8 @@ line by line, and it is tested against the R1/R2 code it replaces
 
 from __future__ import annotations
 
+from typing import Any
+
 import torch
 from torch import Tensor
 
@@ -79,6 +81,37 @@ def encode_height(height_mm: Tensor, valid: Tensor) -> Tensor:
     return (h / HEIGHT_MM_PER_LEVEL).round().clamp(0, 255).to(torch.uint8)
 
 
+def fused_prep_levels(
+    rgb_u8: Tensor,
+    depth_mm: Tensor,
+    cam: Camera,
+    plane: Tensor,
+    params: MotionParams | None,
+    *,
+    iters: int = DEFAULT_ROW_ITERS,
+) -> Tensor:
+    """:func:`fused_prep` before rounding: ``(4, H, W)`` float32 in uint8 level units.
+
+    Used by the parity check (spec R3 §2): a kernel pixel may differ by one level only where
+    this value lies within 1e-3 levels of a rounding boundary.
+    """
+    depth = depth_mm.to(torch.float32)
+    valid = depth > 0
+    filled = torch.where(valid, depth, fill_value(depth))
+    points = cam.backproject_depth(filled)
+    rgb = rgb_u8.permute(2, 0, 1).to(torch.float32)
+    if params is None or params.speed_mm_s == 0:
+        rgb_lv = rgb
+    else:
+        u, v = rs_rows(points, cam, params, iters)
+        rgb_lv = bilinear_zeros(rgb, u, v).clamp(0, 255)
+    pl = plane.to(points)
+    height = points @ pl[:3] + pl[3]
+    h = torch.where(valid, height, torch.zeros_like(height))
+    h_lv = (h / HEIGHT_MM_PER_LEVEL).clamp(0, 255)
+    return torch.cat([rgb_lv, h_lv[None]], dim=0)
+
+
 def fused_prep(
     rgb_u8: Tensor,
     depth_mm: Tensor,
@@ -95,20 +128,40 @@ def fused_prep(
     positive towards the camera, ``params`` the *estimated* motion calibration (``None`` or
     zero speed: no correction, as R1's ``static`` / ``none`` modes).
     """
-    depth = depth_mm.to(torch.float32)
-    valid = depth > 0
-    filled = torch.where(valid, depth, fill_value(depth))
-    points = cam.backproject_depth(filled)
-    rgb = rgb_u8.permute(2, 0, 1).to(torch.float32)
-    if params is None or params.speed_mm_s == 0:
-        rgb_out = rgb_u8.permute(2, 0, 1)
-    else:
-        u, v = rs_rows(points, cam, params, iters)
-        rgb_out = bilinear_zeros(rgb, u, v).clamp(0, 255).round().to(torch.uint8)
-    pl = plane.to(points)
-    height = points @ pl[:3] + pl[3]
-    code = encode_height(height, valid)
-    return torch.cat([rgb_out, code[None]], dim=0)
+    return (
+        fused_prep_levels(rgb_u8, depth_mm, cam, plane, params, iters=iters).round().to(torch.uint8)
+    )
+
+
+def kernel_parity(
+    kernel_u8: Tensor,
+    kernel_levels: Tensor,
+    ref_levels: Tensor,
+    mean: tuple[float, ...],
+    std: tuple[float, ...],
+    tol: float = 1e-3,
+) -> dict[str, Any]:
+    """Spec R3 §2 parity of the kernel against the float reference ``fused_prep_levels``.
+
+    1. The kernel's float values before rounding match the reference within ``tol`` on the
+       normalised network input (``levels / 255`` then the vendor mean/std per channel).
+    2. The kernel's uint8 output is its own floats rounded half to even.
+    Then every uint8 difference from the reference is a value that sits on the other side of a
+    rounding boundary by less than the float difference: counted and reported, not hidden.
+    """
+    s = torch.tensor(std, dtype=torch.float32, device=ref_levels.device)[:, None, None]
+    norm_err = ((kernel_levels - ref_levels).abs() / 255.0 / s).amax(dim=(1, 2))
+    own = (kernel_u8.to(torch.float32) - kernel_levels.round()).abs().max()
+    diff = (kernel_u8.to(torch.float32) - ref_levels.round()).abs()
+    n = float(diff[0].numel())
+    return {
+        "normalised_max_abs_per_channel": [float(e) for e in norm_err],
+        "levels_max_abs": float((kernel_levels - ref_levels).abs().max()),
+        "kernel_rounding_consistent": bool(own == 0),
+        "u8_max_level_diff": float(diff.max()),
+        "u8_frac_differing_per_channel": [float((diff[c] > 0).sum()) / n for c in range(4)],
+        "passes": bool(norm_err.max() <= tol and own == 0 and diff.max() <= 1),
+    }
 
 
 def normalise(x_u8: Tensor, mean: tuple[float, ...], std: tuple[float, ...]) -> Tensor:
@@ -143,3 +196,38 @@ def student_batch(
     m = torch.tensor(mean, dtype=torch.float32, device=x.device)[None, :, None, None]
     s = torch.tensor(std, dtype=torch.float32, device=x.device)[None, :, None, None]
     return (x - m) / s
+
+
+def robust_centroids(
+    masks: Tensor,
+    depth_mm: Tensor,
+    cam: Camera,
+    *,
+    mad_k: float = 3.0,
+    z_floor_mm: float = 2.0,
+    min_points: int = 20,
+) -> Tensor:
+    """Batched on-device version of ``robust_centroid_mm`` for ``masks (N, H, W)`` -> ``(N, 3)``.
+
+    Same estimator (median/MAD depth filter, mean of the kept back-projected points, NaN below
+    ``min_points``). ``torch.nanmedian`` takes the lower middle value for even counts where NumPy
+    averages the two, which only moves the outlier cut-off; used for S7 timing (spec R3 §1).
+    """
+    n = masks.shape[0]
+    if n == 0:
+        return torch.zeros((0, 3), dtype=torch.float32, device=depth_mm.device)
+    depth = depth_mm.to(torch.float32)
+    sel = masks.bool() & (depth > 0)[None]
+    z = torch.where(sel, depth[None], torch.full_like(depth[None], float("nan"))).flatten(1)
+    med = torch.nanmedian(z, dim=1).values
+    mad = 1.4826 * torch.nanmedian((z - med[:, None]).abs(), dim=1).values
+    cut = torch.clamp(mad_k * mad, min=z_floor_mm)
+    keep = sel.flatten(1) & ((z - med[:, None]).abs() <= cut[:, None])
+    cnt = keep.sum(1)
+    u, v = cam.pixel_grid(dtype=torch.float32, device=depth.device)
+    zz = torch.where(keep, z, torch.zeros_like(z))
+    x = ((u.flatten() - cam.cx) / cam.fx)[None] * zz
+    y = ((v.flatten() - cam.cy) / cam.fy)[None] * zz
+    denom = cnt.clamp(min=1).to(torch.float32)
+    out = torch.stack([x.sum(1) / denom, y.sum(1) / denom, zz.sum(1) / denom], dim=1)
+    return torch.where((cnt >= min_points)[:, None], out, torch.full_like(out, float("nan")))

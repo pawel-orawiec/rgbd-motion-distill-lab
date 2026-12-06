@@ -65,3 +65,41 @@ def test_normalise() -> None:
     x = torch.full((4, 2, 2), 255, dtype=torch.uint8)
     y = normalise(x, (0.5,) * 4, (0.25,) * 4)
     assert torch.allclose(y, torch.full_like(y, 2.0))
+
+
+def test_robust_centroids_match_evaluator() -> None:
+    from rgbd_lab.edge.prep import robust_centroids
+    from rgbd_lab.eval.centroid import robust_centroid_mm
+
+    _, depth = _scene(5)
+    d = depth.numpy().copy()
+    d[16, 21] = 900.0  # flying pixel inside the part: rejected by the MAD filter
+    masks = np.zeros((3, CAM.height, CAM.width), bool)
+    masks[0, 15:30, 20:40] = True
+    masks[1, 35:50, 50:70] = True
+    masks[2, 0:2, 0:3] = True  # too few points -> NaN
+    got = robust_centroids(torch.from_numpy(masks), torch.from_numpy(d), CAM).numpy()
+    k = (CAM.fx, CAM.fy, CAM.cx, CAM.cy)
+    for i in range(3):
+        ref = robust_centroid_mm(masks[i], d, k)
+        if np.isnan(ref).all():
+            assert np.isnan(got[i]).all()
+        else:
+            assert np.abs(got[i] - ref).max() < 0.05
+
+
+def test_kernel_parity_rules() -> None:
+    from rgbd_lab.edge.prep import VENDOR_MEANS, VENDOR_STDS, kernel_parity
+
+    ref = torch.tensor([10.2, 10.4996, 20.5, 30.7]).reshape(1, 1, 4).repeat(4, 1, 1)
+    near = ref + torch.tensor([0.0, 0.0006, 0.0, 0.0]).reshape(1, 1, 4)  # crosses 10.5
+    u8 = near.round().to(torch.uint8)
+    rep = kernel_parity(u8, near, ref, VENDOR_MEANS, VENDOR_STDS)
+    assert rep["passes"] and rep["u8_frac_differing_per_channel"] == [0.25] * 4
+    far = ref + 0.4  # float error far above 1e-3 normalised
+    rep = kernel_parity(far.round().to(torch.uint8), far, ref, VENDOR_MEANS, VENDOR_STDS)
+    assert not rep["passes"]
+    bad_round = u8.clone()
+    bad_round[0, 0, 0] += 1  # uint8 not the kernel's own rounding
+    rep = kernel_parity(bad_round, near, ref, VENDOR_MEANS, VENDOR_STDS)
+    assert not rep["passes"] and not rep["kernel_rounding_consistent"]
