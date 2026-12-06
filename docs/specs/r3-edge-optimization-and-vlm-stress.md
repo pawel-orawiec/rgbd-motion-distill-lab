@@ -1,0 +1,231 @@
+# Spec R3 — Edge optimisation, ONNX parity, fused Triton pre-processing and VLM crop stress
+
+- **Status:** Draft (2026-12-06). Written as provisional work under a draft Plan Brief; no
+  Colab units may be spent until the brief is approved.
+- **Gate:** `R3` (`docs/IMPLEMENTATION_PLAN.md`, cap 60 CCU).
+- **Input decision:** ADR-0003 — optimise `student_motion_aware` (checkpoint SHA-256
+  `c11740bc…`, see `artifacts/r2/val_students.json`), score threshold **0.45**, frozen.
+- **Output decision:** ADR-0004 (`docs/adr/0004-edge-optimization-and-vlm-stress.md`).
+
+Everything below is fixed **before** the first R3 GPU run. Changing a rule after a result
+has been seen requires a decision-log entry and, for anything on the brief's stop list, the
+owner's approval.
+
+## 1. The frame pipeline being optimised
+
+One conveyor frame, batch 1, on `colab_l4_sm89`:
+
+| Stage | Input | Output | R2 implementation |
+|---|---|---|---|
+| S0 upload | uint8 RGB `(H, W, 3)`, uint16 depth `(H, W)` mm, host | device tensors | — |
+| S1 support plane | depth | plane `(4,)` | RANSAC + PCA refit, `fit_support_plane` (CPU in R2) |
+| S2 per-row correction | RGB, depth, estimated motion parameters | RGB on the depth-time grid | `unwarp_to_depth_time(mode="per_row")`, 16.1 ms p50 in R1 |
+| S3 height channel | depth, plane | uint8 height at 0.5 mm/level | `height_channel` (12.0 ms on CPU in R2) |
+| S4 student input | corrected RGB + height | normalised `(1, 4, 312, 312)` | vendor `predict` pre-processing |
+| S5 network | student input | boxes, logits, mask logits | RF-DETR-Seg Nano, FP32, vendor-compiled |
+| S6 post-processing | network output | instance masks ≥ 0.45 | vendor post-processing + class-agnostic merge |
+| S7 3D centroids | masks, depth | centroids (mm) | `rgbd_lab.eval.centroid` |
+
+**End-to-end latency** is S0 end (tensors on device) to S7 end (centroids on device), with
+`torch.cuda.synchronize()` at both ends. Host decode of PNG files is excluded, because a real
+camera delivers raw buffers. Each stage is also timed alone (Rule 1: ≥ 20 warm-up and ≥ 200
+timed frames, p50/p95/p99/max, misses of 33.3 ms and 10.0 ms, peak VRAM).
+
+Warm-up frames come from `val_tune`. Timed frames are the `val_tune` frames for the
+selection work and the `test_eval` frames for the record.
+
+## 2. Fused pre-processing kernel (S2 + S3 + S4 in one pass)
+
+One OpenAI Triton kernel. Each program handles a tile of depth-grid pixels and, per pixel:
+
+1. reads depth once; invalid depth uses the frame's fill value (median valid depth, computed
+   once per frame, as `_fill_invalid_depth` does);
+2. back-projects to the depth-time 3D point `P`;
+3. solves the per-row capture time with a **fixed** number `K` of fixed-point iterations
+   (`v' = proj_v(P + vel · t_c(v'))`; the map is a contraction, so `K = 4` reaches the
+   reference's 1e-10 px tolerance well inside float32 resolution). `K` is a kernel constant
+   recorded in every artifact;
+4. bilinearly samples the RGB image at `(u', v')`, zeros outside the image
+   (`grid_sample(align_corners=True)` semantics);
+5. computes height `P · n + d` from the plane, encodes it exactly as `encode_height_u8`
+   (round, clip to [0, 255], invalid → 0);
+6. writes the four normalised channels at network resolution in the layout the network
+   reads (NCHW float32 or bfloat16).
+
+**Resize.** The network input is 312 × 312, the camera grid is larger. The kernel computes
+the output at camera resolution and the resize stays a separate step, unless profiling shows
+the resize is worth fusing. The vendor's exact resize and normalisation (means, stds for all
+four channels) are read from the installed `rfdetr` at the pinned commit `76ec898` on the VM
+and recorded in the artifact; the kernel is checked against that path, not against a
+re-implementation.
+
+**Parity (Rule 2).** Against the PyTorch reference (`unwarp_to_depth_time` → `height_channel`
+→ vendor pre-processing) on the same frames:
+
+- `max_abs_error ≤ 1e-3` on the normalised network input;
+- the height code may differ by one level only where the float height sits within 1e-3
+  levels of a rounding boundary; such pixels are counted and reported;
+- identical `val_tune` task metrics (F1 and centroid p95) within the bootstrap noise of a
+  repeat run, reported with paired CIs.
+
+CPU tests run the kernel through Triton's interpreter (`TRITON_INTERPRET=1`) on small
+synthetic frames once `triton` is in the lockfile (brief approval needed). Until then the
+PyTorch reference of the fused computation (`rgbd_lab.edge.prep`) is tested on CPU against
+the existing physics and height code.
+
+**Plane fit (S1).** Kept as a separate step. It moves to the GPU with the same CPU-generated
+random draws (`fit_support_plane` already uses a CPU generator), so the CPU and GPU planes
+agree to float precision. The plane is fitted per frame, as in R2 training. A fixed
+per-conveyor plane would be cheaper, but it would change the input distribution the student
+was trained on; it is reported as a timing-only option, not used for accuracy.
+
+## 3. Precision and compiler matrix (S5)
+
+| Variant | Recipe |
+|---|---|
+| `fp32_vendor` | R2 path (vendor `predict`, compiled, FP32): the accuracy reference |
+| `fp32_eager` | same network, eager, FP32 |
+| `bf16_eager` | autocast BF16, eager |
+| `bf16_compile` | BF16, `torch.compile` (`max-autotune`, CUDA graphs where possible) |
+| `fp8_l4` | `torchao` float8 dynamic activation + weight on linear layers, L4 only; sensitive layers (mask head, box/class heads) kept BF16 if needed |
+| `int8_ptq` | INT8 weight + activation PTQ (torchao or ONNX Runtime static quantisation), calibration on `train_distill` only |
+| `onnx_ort` | static `bs = 1` ONNX export through the vendor's exporter, ONNX Runtime CUDA EP, FP32 (parity), plus FP16 if the export allows |
+
+- **Calibration set (INT8).** 256 `train_distill` frames chosen by a hash-derived draw
+  (fixed seed `r3-calib-v1`), clean and with the R2 motion recipe in equal parts. No
+  `val_tune` or `test_eval` frame is ever used for calibration.
+- **Thresholds.** Every variant uses the frozen threshold 0.45. No variant is re-tuned.
+- **Numerical parity per variant.** `max_abs_error` and mean absolute error against
+  `fp32_eager` on box logits, class logits and mask logits, over the `val_tune` frames.
+- **TensorRT.** Not built in R3 (out of scope). The ONNX graph is checked to run under ONNX
+  Runtime with opset ≥ 17 and no custom ops.
+
+## 4. Accuracy limits and the pre-registered selection rule (H4)
+
+**Measures**, computed per variant against a reference run of the same frames:
+
+- `rel_f1_loss = (F1_ref − F1_var) / F1_ref`, overall F1@0.5;
+- `centroid_drift_p95_mm`: the p95 over GT instances matched by both the variant and the
+  reference of the 3D distance between the two centroids, with the scene-cluster bootstrap
+  UCB95. This is the R1 "motion-only" measure with the reference run in place of the static
+  frame;
+- for the record, the change in centroid p95 against GT, with a paired CI.
+
+**Limits.** `rel_f1_loss < 1.5%` **and** `centroid_drift_p95_mm < 0.3` (point estimate;
+UCB95 reported). They are checked against **both** references: `fp32_vendor`, the brief's
+reference, and `bf16_eager`, the plan's wording. A variant passes only if it meets the limits
+against both, which is stricter than either alone.
+
+**Selection (on `val_tune` only).** The deployment variant is the one with the lowest
+end-to-end p99 on L4 among variants that pass the limits on `val_tune`. "End-to-end" here
+means the fused pre-processing (or the PyTorch path, if the kernel fails parity) plus that
+variant. The `val_tune` frames are every `val_tune` frame static, plus the same frames with
+the R2 freeze's uncorrected motion draw (`motion_m0`) under per-row correction. Ties within
+0.1 ms go to the variant that also runs on the edge target without native FP8: INT8 or BF16
+before FP8.
+
+**H4 verdict (on `test_eval`, reported once, after selection).** H4 holds if the selected
+variant:
+
+1. has end-to-end p99 **< 10.0 ms** at batch 1 on L4 — or, as the plan's alternative,
+   achieves **≥ 2.5×** p99 speed-up over the end-to-end `bf16_eager` + PyTorch-prep
+   pipeline; the report states which one was met;
+2. keeps `rel_f1_loss < 1.5%` and `centroid_drift_p95_mm < 0.3` against `fp32_vendor` on
+   `test_eval`, static and in cells `v200_t33.3` and `v250_t33.3` under per-row correction.
+
+If any part misses, H4 is reported as missed with the root cause. The limits are not moved.
+
+## 5. `test_eval` record
+
+After selection is frozen (a marker file listing the variants and the selected one, as in
+R2), every variant is scored once on all 756 `test_eval` frames. The cells are static plus
+`v200_*` and `v250_*` under per-row correction, with the frozen `motion-stress-v1` seeds.
+Results are reported for every variant against `fp32_vendor`. Nothing on `test_eval`
+changes the selection.
+
+## 6. L4 vs. A100 roofline
+
+The same end-to-end and per-stage Rule-1 timing of `fp32_eager`, `bf16_eager`,
+`bf16_compile` and the fused kernel is run on `colab_a100_sm80`, using `val_tune` frames
+only (no accuracy scoring). Each kernel's achieved memory bandwidth is computed from bytes
+moved / time, against each GPU's peak (L4 300 GB/s, A100-40GB 1,555 GB/s). This shows
+whether S2–S4 are bandwidth-bound and whether S5 is launch-bound at batch 1.
+
+## 7. System 2 VLM crop stress
+
+- **Model.** `Qwen/Qwen3-VL-2B-Instruct` at a pinned revision, if its model card and
+  repository licence are Apache-2.0 at download time (logged in `benchmarks/PROVENANCE.md`
+  first). The fallback is another 2B–4B model with an Apache-2.0 checkpoint. BF16, greedy
+  decoding, a fixed max length.
+- **Crops.** GT instance boxes on `test_eval`, padded by 15% and resized to 224 px on the
+  long side. Up to 600 instances, drawn by a hash-derived rule (`r3-vlm-v1`) stratified by
+  regime and scene. Each instance is cropped from three images with the same box:
+  `static`, `v200_t33.3` uncorrected, `v200_t33.3` per-row corrected.
+- **Questions** (fixed, three per crop):
+  1. "How many separate objects are fully or partly visible in this image? Answer with a
+     number." Ground truth: GT instances whose visible mask overlaps the crop by ≥ 20% of
+     their area.
+  2. "Is the main object in this image blurred? Answer yes or no."
+  3. "Describe the shape of the main object in at most five words."
+- **Measures.**
+  - Agreement of each moving condition with the same model's static answer: exact match
+    for Q1 and Q2, normalised text equality and token-F1 for Q3.
+  - Count accuracy against GT for Q1.
+  - Scene-cluster paired bootstrap CIs for `corrected − uncorrected`.
+- **Scope note.** T-LESS parts are texture-less and nameless, so semantic accuracy is not
+  claimed. The test measures how much motion changes the model's answers and how much the
+  correction recovers.
+
+## 8. Artifacts (`artifacts/r3/`)
+
+- `profile_l4.json`: per-stage and end-to-end timing before and after.
+- `kernel_parity.json`: fused kernel against reference.
+- `variants_val.json`: per-variant parity, `val_tune` accuracy and timing, selection.
+- `selection_marker.json`: the one-time `test_eval` guard.
+- `variants_test.json`: the `test_eval` record and the H4 verdict.
+- `roofline_a100.json`.
+- `vlm_crops.json`.
+- `pip_freeze_*.txt`.
+- A generated summary in `artifacts/summary/r3_edge.md`.
+
+Every file records platform, GPU, driver, CUDA, PyTorch, Triton, torchao/ONNX Runtime
+versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
+
+## 9. Checklist
+
+- [x] `rgbd_lab.edge.prep`: PyTorch reference of the fused S2–S4 computation, CPU-tested
+      against `unwarp_to_depth_time` and `height_channel` (no new dependency).
+- [ ] GPU plane fit with CPU-drawn hypotheses; CPU test that it equals the R2 plane.
+- [ ] Profiling harness for S0–S7 (Rule 1), CPU dry run.
+- [ ] Triton kernel + interpreter tests (after `triton` is in the lockfile — brief approval).
+- [ ] Variant builders (BF16, compile, FP8, INT8 PTQ, ONNX) and parity checks; CPU dry run
+      on a tiny stand-in network.
+- [ ] Selection and H4 code with synthetic-evidence tests.
+- [ ] VLM crop sampler, question set and scorer; CPU tests with a stub model.
+- [ ] L4 job (profiling, kernel, variants on `val_tune`, freeze, `test_eval` record, VLM).
+- [ ] A100 roofline job.
+- [ ] Summary generator, ADR-0004, evidence README.
+
+## Decision log
+
+- 2026-12-06 decision (provisional, draft brief rgbd-r3): accuracy limits are checked against
+  both the FP32 vendor run (the brief's reference) and BF16 eager (the plan's "vs. BF16"),
+  and a variant must pass both. (The plan and the draft brief named different references;
+  requiring both is stricter than either, so no limit is weakened.)
+- 2026-12-06 decision (provisional, draft brief rgbd-r3): end-to-end latency starts with raw
+  frame tensors on the device and ends with centroids on the device; PNG decode is
+  excluded. (A camera delivers raw buffers; R2's 12 ms height timing included CPU work that
+  the deployment will not do.)
+- 2026-12-06 decision (provisional, draft brief rgbd-r3): the support plane stays fitted per
+  frame, as in training. A fixed per-conveyor plane is reported for timing only. (Changing
+  the plane source would change the height channel the student learned from.)
+- 2026-12-06 finding: the R2 L4 VM already ships `triton 3.8.0` and `torchao 0.10.0`
+  (`artifacts/r2/pip_freeze_l4.txt`), so the GPU jobs need no extra install. Only the local
+  CPU interpreter tests and the ONNX packages need a lockfile change, which waits for brief
+  approval.
+- 2026-12-06 decision (provisional, draft brief rgbd-r3): the fused pre-processing rounds the
+  corrected RGB to uint8 before normalisation, exactly as the R2 student input (an RGB uint8
+  image plus the height code) was built. (Skipping the rounding would change the input by up
+  to 0.5/255, which after normalisation exceeds the 1e-3 parity limit, and the student was
+  trained on rounded inputs.) The CPU reference matches the R1/R2 path exactly, apart from
+  rounding ties (≤ 1 level on < 0.1% of pixels), with `K = 4` row iterations.
