@@ -1,0 +1,80 @@
+{
+ "provenance_sweep": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "9e9dcc5fd3feb4a811e71701d626ef45f4ed1c42",
+  "gpu_name": "NVIDIA L4",
+  "compute_capability": [
+   8,
+   9
+  ],
+  "gpu_total_memory_gib": 22.03,
+  "driver": "580.82.07",
+  "platform": "colab_l4_sm89"
+ },
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "stress_lock_content_sha256": "443dab06d93bc16a16a094f94c51c49a3f8fdb23a930ddab54ee7582bb1afab8",
+ "sweep_file_sha256": "d0f8f0aecd61af8e6da290153dff46d39e84651ab1c795c28015ff4150625d1a",
+ "split": "test_eval",
+ "debug_limit": 0,
+ "r1_sweep_file_sha256": "ce5b193f5be0047d8584ce235394b3b2b589efd55ef72ed12f45b50729d317ad",
+ "platform": "colab_l4_sm89",
+ "warmup_frames": 20,
+ "peak_vram_gib": 0.5329,
+ "scope": "batch 1, FP32, vendor compiled predictor; RGB+height input already on host",
+ "height_channel": {
+  "n_timed": 756,
+  "n_warmup": 20,
+  "rule1_compliant": true,
+  "mean_ms": 12.61800318253945,
+  "p50_ms": 11.998494999943432,
+  "p95_ms": 18.078611500015995,
+  "p99_ms": 19.43290950000574,
+  "max_ms": 21.0876350001854,
+  "miss_rate_33ms": 0.0,
+  "miss_rate_10ms": 0.701058201058201,
+  "peak_vram_gib": null
+ },
+ "predict_student_static": {
+  "n_timed": 18900,
+  "n_warmup": 20,
+  "rule1_compliant": true,
+  "mean_ms": 7.8443784359780695,
+  "p50_ms": 7.7140710002368,
+  "p95_ms": 8.981081799788624,
+  "p99_ms": 10.752412129979794,
+  "max_ms": 211.3060020001285,
+  "miss_rate_33ms": 0.00010582010582010582,
+  "miss_rate_10ms": 0.03582010582010582,
+  "peak_vram_gib": null
+ },
+ "predict_student_motion_aware": {
+  "n_timed": 18900,
+  "n_warmup": 20,
+  "rule1_compliant": true,
+  "mean_ms": 7.792893767619583,
+  "p50_ms": 7.67580950014235,
+  "p95_ms": 9.075778350052131,
+  "p99_ms": 10.681377909993442,
+  "max_ms": 11.940271999947072,
+  "miss_rate_33ms": 0.0,
+  "miss_rate_10ms": 0.03746031746031746,
+  "peak_vram_gib": null
+ },
+ "predict_student_gt_ref": {
+  "n_timed": 18900,
+  "n_warmup": 20,
+  "rule1_compliant": true,
+  "mean_ms": 7.810818672592062,
+  "p50_ms": 7.6202299999295064,
+  "p95_ms": 9.09689984994202,
+  "p99_ms": 10.708863350009779,
+  "max_ms": 12.082988000202022,
+  "miss_rate_33ms": 0.0,
+  "miss_rate_10ms": 0.03746031746031746,
+  "peak_vram_gib": null
+ }
+}

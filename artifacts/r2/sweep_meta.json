@@ -1,0 +1,57 @@
+{
+ "provenance": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "9e9dcc5fd3feb4a811e71701d626ef45f4ed1c42",
+  "gpu_name": "NVIDIA L4",
+  "compute_capability": [
+   8,
+   9
+  ],
+  "gpu_total_memory_gib": 22.03,
+  "driver": "580.82.07",
+  "platform": "colab_l4_sm89"
+ },
+ "lock_file": "benchmarks/frozen/rgbd-eval-v1.lock.json",
+ "lock_file_sha256": "59cb3e26966272bb95d9f3c45810683ff10f46ab02f530fb7a41153da2d29a06",
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "split": "test_eval",
+ "stage": "sweep",
+ "stress_lock_content_sha256": "443dab06d93bc16a16a094f94c51c49a3f8fdb23a930ddab54ee7582bb1afab8",
+ "val_students_sha256": "2131049757808c303ef41cadd34da2dc65c0711e5286ca150ec895a573113f85",
+ "frozen_checkpoints": {
+  "student_static": "3e34b5fa0a133b0f36e485c67d31f945ef9e1f0beb1482e5af3e2615db64ce37",
+  "student_motion_aware": "c11740bca51d1092be111623bbfe45992210022c18c01c7baaddba119e496e17",
+  "student_gt_ref": "b8c62217d054125ecef54a82d7968c50a0f09106d44dabf7ad7e20344c1bd40f"
+ },
+ "thresholds": {
+  "student_static": 0.4,
+  "student_motion_aware": 0.45,
+  "student_gt_ref": 0.7
+ },
+ "cells": [
+  "v000",
+  "v100_t16.7",
+  "v100_t33.3",
+  "v150_t16.7",
+  "v150_t33.3",
+  "v200_t16.7",
+  "v200_t33.3",
+  "v250_t16.7",
+  "v250_t33.3"
+ ],
+ "modes": [
+  "none",
+  "frame",
+  "per_row"
+ ],
+ "n_frames": 756,
+ "warmup_frames": 20,
+ "peak_vram_gib": 0.5329,
+ "sweep_file": "r2_sweep.jsonl",
+ "sweep_file_sha256": "d0f8f0aecd61af8e6da290153dff46d39e84651ab1c795c28015ff4150625d1a",
+ "debug_limit": 0
+}

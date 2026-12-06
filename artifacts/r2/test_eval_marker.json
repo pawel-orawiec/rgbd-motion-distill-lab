@@ -1,0 +1,7 @@
+{
+ "checkpoints": {
+  "student_gt_ref": "b8c62217d054125ecef54a82d7968c50a0f09106d44dabf7ad7e20344c1bd40f",
+  "student_motion_aware": "c11740bca51d1092be111623bbfe45992210022c18c01c7baaddba119e496e17",
+  "student_static": "3e34b5fa0a133b0f36e485c67d31f945ef9e1f0beb1482e5af3e2615db64ce37"
+ }
+}
