@@ -56,7 +56,7 @@ strict = true
 files = ["src", "tests", "benchmarks"]
 
 [[tool.mypy.overrides]]
-module = ["scipy", "scipy.*", "sam2", "sam2.*", "huggingface_hub", "huggingface_hub.*", "matplotlib", "matplotlib.*", "efficientvit", "efficientvit.*", "rfdetr", "rfdetr.*", "triton", "triton.*", "onnxruntime", "onnxruntime.*", "torchao", "torchao.*"]
+module = ["scipy", "scipy.*", "sam2", "sam2.*", "huggingface_hub", "huggingface_hub.*", "matplotlib", "matplotlib.*", "efficientvit", "efficientvit.*", "rfdetr", "rfdetr.*", "triton", "triton.*", "onnxruntime", "onnxruntime.*", "torchao", "torchao.*", "transformers", "transformers.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

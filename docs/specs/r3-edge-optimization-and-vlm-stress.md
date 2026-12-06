@@ -200,11 +200,13 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
 
 - [x] `rgbd_lab.edge.prep`: PyTorch reference of the fused S2–S4 computation, CPU-tested
       against `unwarp_to_depth_time` and `height_channel` (no new dependency).
-- [ ] GPU plane fit with CPU-drawn hypotheses; CPU test that it equals the R2 plane.
-- [ ] Profiling harness for S0–S7 (Rule 1), CPU dry run.
+- [x] GPU plane fit with CPU-drawn hypotheses: `fit_support_plane` is already device-agnostic
+      with a CPU generator, so S1 runs it on device tensors; the R2 path (`height_channel`) uses
+      the same function, and the L4 kernel record compares the two inputs pixel by pixel.
+- [x] Profiling harness for S0–S7 (Rule 1), CPU dry run (`benchmarks/colab/r3_edge.py`).
 - [x] Triton kernel + interpreter tests (`rgbd_lab.edge.triton_prep`, CPU interpreter parity).
-- [ ] Variant builders (BF16, compile, FP8, INT8 PTQ, ONNX) and parity checks; CPU dry run
-      on a tiny stand-in network.
+- [x] Variant builders (BF16, compile, FP8, INT8 PTQ, ONNX) and parity checks; CPU dry run
+      on the frozen checkpoint itself (2 `val_tune` frames; FP8 refused off SM 8.9 as intended).
 - [x] Selection and H4 code with synthetic-evidence tests (`rgbd_lab.edge.selection`).
 - [x] VLM crop sampler, question set and scorer (`rgbd_lab.edge.vlm`); CPU tests without a model.
 - [ ] L4 job (profiling, kernel, variants on `val_tune`, freeze, `test_eval` record, VLM).
@@ -267,3 +269,47 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   (CPU, frozen `student_motion_aware` checkpoint, synthetic 640 × 480 four-channel image).
 - 2026-12-06 decision: VLM instances need a visible GT area of at least 900 px (spec §7 sampler),
   so every crop shows a part at least about 30 px across. Fixed before any VLM run.
+- 2026-12-06 decision: S7 timing uses `robust_centroids`, a batched on-device version of the
+  evaluator's centroid (CPU test: within 0.05 mm of `robust_centroid_mm`). Accuracy is still
+  scored by the unchanged CPU evaluator (`eval_frame`), so the metrics stay comparable with R2.
+- 2026-12-06 finding: on real `val_tune` frames (CPU interpreter) the first tie rule, "one
+  level only within 1e-3 levels of a boundary", failed on one pixel at 1.56e-3 levels. A
+  per-channel check showed two causes. The height codes and most RGB differences were exact .5
+  ties: the kernel rounded half up, while `torch.round` and the R2 path round half to even. A
+  few RGB pixels sat up to 3e-3 levels from a boundary, where the kernel and the reference
+  float32 computations land on opposite sides.
+- 2026-12-06 decision (supersedes the `floor(x + 0.5)` entry): the kernel rounds half to even,
+  as R2 did. It also gains a `levels=True` mode that stores its floats before rounding. Parity
+  (`kernel_parity`) then checks §2's bound where it is meaningful:
+  - kernel floats within 1e-3 of `fused_prep_levels` on the normalised input;
+  - uint8 output equal to the kernel's own floats rounded;
+  - uint8 differences from the reference ≤ 1 level, counted and reported.
+
+  On the two dry-run frames: normalised float error 2.7e-4, uint8 flips on ≤ 0.0008% of
+  pixels. The interpreter tests assert the same rule. The max normalised error after the 312 px
+  resize is reported as well, but it is not the pass rule: one flipped level is 0.017 at full
+  resolution before the resampling spreads it.
+- 2026-12-06 decision: the VLM is loaded with `.to(device)` instead of `device_map`, which
+  needs `accelerate`. The CPU dry run (2 `val_tune` instances) parsed every answer.
+- 2026-12-06 finding (CPU dry run, 2 `val_tune` frames): the Triton kernel differed from the
+  reference by one level on ≤ 0.002% of pixels and from the R2 path on ≤ 0.005%; ONNX Runtime
+  (CPU) matched FP32 eager to 1e-5 on boxes and 3e-3 on mask logits; task metrics were
+  identical for FP32 vendor, FP32 eager and ONNX.
+- 2026-12-06 finding: element-wise raw-output parity is not meaningful for BF16/INT8. The
+  two-stage query selection reorders queries, so box differences reached 0.46 on CPU. An
+  order-free parity (sorted top-20 query scores) is added. The task metrics stay the binding
+  check.
+- 2026-12-06 decision: the mixed-precision variants (`fp8_l4_mixed`, `int8_ptq_mixed`) keep
+  every linear layer whose name contains `class_embed`, `bbox_embed`, `segmentation_head` or
+  `enc_out` in BF16. torchao quantises only linear layers with both dimensions divisible by 16:
+  150 of 178 layers, or 102 in the mixed variants. `fp8_l4_mixed` joins `fp8_l4` in the FP8 set
+  that loses ties.
+- 2026-12-06 decision: if the ONNX Runtime CUDA provider does not load on the VM, the ONNX
+  variants run on the CPU provider for accuracy only (`timing_valid: false`) and are excluded
+  from selection. The vendor INT8 export keeps 34 attention, MLP and head nodes in float (its
+  own rule) and was smoke-tested on CPU.
+- 2026-12-06 decision: the L4 VM fetches the `train_distill` scenes as well, solely to build
+  the 256-frame INT8 calibration batch. The L4 work is split into a `val` call and a `test`
+  call on the same VM, so the selection record is checked before the one-time `test_eval` run.
+  The VLM protocol is dry-run on CPU with `val_tune` crops only (`--vlm-split val_tune`).
+

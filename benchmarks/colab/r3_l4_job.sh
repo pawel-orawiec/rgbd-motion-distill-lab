@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Gate R3 on a Colab L4. Usage: bash benchmarks/colab/r3_l4_job.sh {val|test}
+#   val  : fetch data (all scenes: train_distill for INT8 calibration, val_tune, test_eval),
+#          install, and run the val_tune stage (profile, kernel parity, variants, selection).
+#   test : the ONE-TIME test_eval record + H4, the L4 roofline timing and the VLM crop test.
+# Needs /content/r3_ckpt.tgz (the frozen student_motion_aware checkpoint, SHA-checked by
+# r3_edge.py against artifacts/r2/val_students.json).
+set -euo pipefail
+cd /content/repo
+STAGE="${1:?val or test}"
+OUT=/content/out/r3; RUNS=/content/r2_runs
+nvidia-smi --query-gpu=name,driver_version,memory.total,compute_cap --format=csv
+mkdir -p "$OUT" "$RUNS"
+[[ -f "$RUNS/student_motion_aware/checkpoint_best_total.pth" ]] || tar -xzf /content/r3_ckpt.tgz -C "$RUNS"
+if [[ "$STAGE" == val ]]; then
+  SCENES="$(python3 - <<'PY'
+import json
+lock = json.load(open("benchmarks/frozen/rgbd-eval-v1.lock.json"))
+print(",".join(str(s) for k in ("train_distill", "val_tune", "test_eval") for s in lock["splits"][k]["scenes"]))
+PY
+)"
+  [[ -f /content/out/fetch_log.json ]] || python3 -u benchmarks/colab/r0_fetch_data.py --scenes "${SCENES}"
+  python3 -c "import onnxruntime" 2>/dev/null || bash benchmarks/colab/r3_install.sh
+  python3 -m pip freeze > "$OUT/pip_freeze_l4.txt"
+  python3 -u benchmarks/colab/r3_edge.py --stage val
+  tar -czf /content/out/r3_val.tgz -C /content/out r3
+  echo "R3_VAL_DONE"
+else
+  python3 -u benchmarks/colab/r3_edge.py --stage test
+  tar -czf /content/out/r3_test.tgz -C /content/out r3
+  python3 -u benchmarks/colab/r3_edge.py --stage roofline \
+    --variants fp32_vendor,fp32_eager,bf16_eager,bf16_compile,bf16_inductor,fp8_l4,int8_ptq
+  python3 -u benchmarks/colab/r3_edge.py --stage vlm
+  tar -czf /content/out/r3_all.tgz -C /content/out r3
+  echo "R3_TEST_DONE"
+fi
