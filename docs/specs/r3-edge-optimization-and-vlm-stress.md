@@ -206,7 +206,7 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
 - [ ] Variant builders (BF16, compile, FP8, INT8 PTQ, ONNX) and parity checks; CPU dry run
       on a tiny stand-in network.
 - [x] Selection and H4 code with synthetic-evidence tests (`rgbd_lab.edge.selection`).
-- [ ] VLM crop sampler, question set and scorer; CPU tests with a stub model.
+- [x] VLM crop sampler, question set and scorer (`rgbd_lab.edge.vlm`); CPU tests without a model.
 - [ ] L4 job (profiling, kernel, variants on `val_tune`, freeze, `test_eval` record, VLM).
 - [ ] A100 roofline job.
 - [ ] Summary generator, ADR-0004, evidence README.
@@ -262,3 +262,8 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   normalises the fourth channel with the first channel's statistics (`cycle_channel_stats`). Its
   default compiled path is a frozen TorchScript trace replayed as a CUDA graph, so the R2 FP32
   timing already had launch overhead removed.
+- 2026-12-06 finding: `student_batch` (uint8 → /255 → bilinear 312 px without antialiasing →
+  normalise) reproduces the tensor the vendor `predict` feeds the network to 6.3e-5 max abs
+  (CPU, frozen `student_motion_aware` checkpoint, synthetic 640 × 480 four-channel image).
+- 2026-12-06 decision: VLM instances need a visible GT area of at least 900 px (spec §7 sampler),
+  so every crop shows a part at least about 30 px across. Fixed before any VLM run.

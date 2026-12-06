@@ -116,3 +116,30 @@ def normalise(x_u8: Tensor, mean: tuple[float, ...], std: tuple[float, ...]) -> 
     m = torch.tensor(mean, dtype=torch.float32, device=x_u8.device)[:, None, None]
     s = torch.tensor(std, dtype=torch.float32, device=x_u8.device)[:, None, None]
     return (x_u8.to(torch.float32) / 255.0 - m) / s
+
+
+# Vendor input normalisation (rfdetr 76ec898): ImageNet statistics, cycled to four channels.
+VENDOR_MEANS = (0.485, 0.456, 0.406, 0.485)
+VENDOR_STDS = (0.229, 0.224, 0.225, 0.229)
+STUDENT_RESOLUTION = 312
+
+
+def student_batch(
+    x_u8: Tensor,
+    *,
+    resolution: int = STUDENT_RESOLUTION,
+    mean: tuple[float, ...] = VENDOR_MEANS,
+    std: tuple[float, ...] = VENDOR_STDS,
+) -> Tensor:
+    """``(C, H, W)`` uint8 -> the vendor's ``(1, C, r, r)`` network input.
+
+    ``x / 255``, plain bilinear resize (``align_corners=False``, no antialiasing: the default
+    of the vendor ``predict``), then per-channel normalisation, as R2 scored the students.
+    """
+    x = x_u8.to(torch.float32).div(255.0)[None]
+    x = torch.nn.functional.interpolate(
+        x, size=(resolution, resolution), mode="bilinear", align_corners=False, antialias=False
+    )
+    m = torch.tensor(mean, dtype=torch.float32, device=x.device)[None, :, None, None]
+    s = torch.tensor(std, dtype=torch.float32, device=x.device)[None, :, None, None]
+    return (x - m) / s
