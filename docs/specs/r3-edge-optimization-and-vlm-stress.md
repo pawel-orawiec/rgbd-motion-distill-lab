@@ -197,7 +197,7 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
       against `unwarp_to_depth_time` and `height_channel` (no new dependency).
 - [ ] GPU plane fit with CPU-drawn hypotheses; CPU test that it equals the R2 plane.
 - [ ] Profiling harness for S0–S7 (Rule 1), CPU dry run.
-- [ ] Triton kernel + interpreter tests (after `triton` is in the lockfile — brief approval).
+- [x] Triton kernel + interpreter tests (`rgbd_lab.edge.triton_prep`, CPU interpreter parity).
 - [ ] Variant builders (BF16, compile, FP8, INT8 PTQ, ONNX) and parity checks; CPU dry run
       on a tiny stand-in network.
 - [x] Selection and H4 code with synthetic-evidence tests (`rgbd_lab.edge.selection`).
@@ -240,3 +240,8 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   `onnxscript`, `onnxruntime`), licences logged in `benchmarks/PROVENANCE.md` first, as the
   approved brief allows. Locally `triton` resolves to 3.9.0 while the VM has 3.8.0; the
   kernel uses only core `tl` operations available in both.
+- 2026-12-06 decision: the Triton kernel rounds with `floor(x + 0.5)`, while the reference uses
+  `torch.round` (half to even). They differ only on exact .5 ties, which are rare for bilinear
+  sums and height codes; the parity tests allow ≤ 1 level on < 0.1% of pixels, the tolerance
+  §2 already sets. In the interpreter the kernel matches the reference for static frames, belt-
+  aligned motion and motion at 30° yaw.
