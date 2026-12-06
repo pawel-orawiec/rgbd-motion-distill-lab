@@ -1,0 +1,190 @@
+{
+ "schema": "rgbd-r2-summary/v1",
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "teacher_choice": {
+  "rule": "sam2_amg_depth_filter labels train_distill unless its val_tune F1@0.5 is lower than sam2_depth_prompted's (spec R2 \u00a73, fixed before the run)",
+  "chosen": "sam2_depth_prompted",
+  "val_tune_f1_at_50": {
+   "sam2_amg_depth_filter": 0.8102233849869189,
+   "sam2_depth_prompted": 0.8228320526893523
+  }
+ },
+ "training": [
+  {
+   "arm": "student_static",
+   "labels": "teacher",
+   "motion": false,
+   "epochs": 12,
+   "wall_h": 2.000611111111111,
+   "selected_epoch": 2,
+   "val_mask_map_50_95": 0.7035438418388367,
+   "curve_consistent": true,
+   "checkpoint_sha256": "3e34b5fa0a133b0f36e485c67d31f945ef9e1f0beb1482e5af3e2615db64ce37",
+   "frozen": true,
+   "threshold": 0.4
+  },
+  {
+   "arm": "student_motion_aware",
+   "labels": "teacher",
+   "motion": true,
+   "epochs": 12,
+   "wall_h": 2.0054444444444446,
+   "selected_epoch": 5,
+   "val_mask_map_50_95": 0.7584158778190613,
+   "curve_consistent": true,
+   "checkpoint_sha256": "c11740bca51d1092be111623bbfe45992210022c18c01c7baaddba119e496e17",
+   "frozen": true,
+   "threshold": 0.45
+  },
+  {
+   "arm": "student_gt_ref",
+   "labels": "gt",
+   "motion": false,
+   "epochs": 12,
+   "wall_h": 1.951888888888889,
+   "selected_epoch": 7,
+   "val_mask_map_50_95": 0.7950209975242615,
+   "curve_consistent": true,
+   "checkpoint_sha256": "b8c62217d054125ecef54a82d7968c50a0f09106d44dabf7ad7e20344c1bd40f",
+   "frozen": true,
+   "threshold": 0.7
+  }
+ ],
+ "val_tune": {
+  "platform": "colab_a100_sm80",
+  "objective": "overall F1@0.5, validation set (clean + motion draw); ties -> lower",
+  "size_rule": {
+   "rule": "Small replaces Nano for both arms only if student_static (Nano) clean val_tune F1@0.5 < depth-geometric val_tune F1@0.5",
+   "student_static_nano_f1": 0.9045161290322581,
+   "depth_geometric_f1": 0.8026344676180022,
+   "switch_to_small": false
+  },
+  "arms": {
+   "student_static": {
+    "clean": {
+     "f1_at_50": {
+      "overall": 0.9045161290322581,
+      "isolated": 0.9606903163950143,
+      "cluttered_touching": 0.907391673746814
+     },
+     "map_50_95": 0.6942506095567338,
+     "centroid_vs_gt": {
+      "n": 2103,
+      "p50_mm": 1.4274343452025298,
+      "p95_mm": 3.542765272476469,
+      "p95_ucb95_mm": 4.182036838804489,
+      "max_mm": 27.649394442812763,
+      "frac_le_3mm": 0.9277223014740846
+     }
+    },
+    "motion_m0": {
+     "f1_at_50": {
+      "overall": 0.9003436426116839,
+      "isolated": 0.9643888354186718,
+      "cluttered_touching": 0.8970753655793026
+     },
+     "map_50_95": 0.5828168970287009,
+     "centroid_vs_gt": {
+      "n": 2096,
+      "p50_mm": 2.329773538347685,
+      "p95_mm": 6.110384504898111,
+      "p95_ucb95_mm": 6.768325559940361,
+      "max_mm": 27.9294332046944,
+      "frac_le_3mm": 0.6736641221374046
+     }
+    }
+   },
+   "student_motion_aware": {
+    "clean": {
+     "f1_at_50": {
+      "overall": 0.8977026441265713,
+      "isolated": 0.9606903163950143,
+      "cluttered_touching": 0.9051599884692995
+     },
+     "map_50_95": 0.6885688874718892,
+     "centroid_vs_gt": {
+      "n": 2071,
+      "p50_mm": 1.5067353874746916,
+      "p95_mm": 3.539795728475481,
+      "p95_ucb95_mm": 4.115908312832437,
+      "max_mm": 27.548961184078973,
+      "frac_le_3mm": 0.9164654756156446
+     }
+    },
+    "motion_m0": {
+     "f1_at_50": {
+      "overall": 0.8952754191160461,
+      "isolated": 0.9579349904397706,
+      "cluttered_touching": 0.9004053271569196
+     },
+     "map_50_95": 0.6654701394304323,
+     "centroid_vs_gt": {
+      "n": 2056,
+      "p50_mm": 1.6953069583061526,
+      "p95_mm": 4.114587859010482,
+      "p95_ucb95_mm": 4.463270611295925,
+      "max_mm": 28.45478275850402,
+      "frac_le_3mm": 0.8793774319066148
+     }
+    }
+   },
+   "student_gt_ref": {
+    "clean": {
+     "f1_at_50": {
+      "overall": 0.9993387701124091,
+      "isolated": 0.99800796812749,
+      "cluttered_touching": 0.9997169544296631
+     },
+     "map_50_95": 0.8545435529621352,
+     "centroid_vs_gt": {
+      "n": 2267,
+      "p50_mm": 0.9477991059179428,
+      "p95_mm": 2.362519982759848,
+      "p95_ucb95_mm": 2.8286964411540216,
+      "max_mm": 14.619029324170313,
+      "frac_le_3mm": 0.9757388619320688
+     }
+    },
+    "motion_m0": {
+     "f1_at_50": {
+      "overall": 0.9997794928335171,
+      "isolated": 1.0,
+      "cluttered_touching": 0.9997169544296631
+     },
+     "map_50_95": 0.6903846501813204,
+     "centroid_vs_gt": {
+      "n": 2267,
+      "p50_mm": 2.1522150684686405,
+      "p95_mm": 5.515832183025381,
+      "p95_ucb95_mm": 6.466582761344494,
+      "max_mm": 16.415999382855126,
+      "frac_le_3mm": 0.7128363475959417
+     }
+    }
+   }
+  }
+ },
+ "test_eval": null,
+ "sources": [
+  {
+   "file": "artifacts/r2/teacher_choice_val.json",
+   "sha256": "434736c34aad2362b40274cd5c7401aed1ebe6b79e1c136ffe3475cf71bdf1a5"
+  },
+  {
+   "file": "artifacts/r2/val_students.json",
+   "sha256": "2131049757808c303ef41cadd34da2dc65c0711e5286ca150ec895a573113f85"
+  },
+  {
+   "file": "artifacts/r2/train_student_static.json",
+   "sha256": "a22db6a07c1dfcadc4435bca6547be97b25ecc2723b9a77babb2f449743a36b3"
+  },
+  {
+   "file": "artifacts/r2/train_student_motion_aware.json",
+   "sha256": "b2c242f4bfd6ef20fde53f43376c9fa1da2f35c0366d633c5e5ecdbce112b5b9"
+  },
+  {
+   "file": "artifacts/r2/train_student_gt_ref.json",
+   "sha256": "eb11c82602c85bdc70081d0d3bc204fb02c10a1ef93a7abb9dbab00f36990f7b"
+  }
+ ]
+}
