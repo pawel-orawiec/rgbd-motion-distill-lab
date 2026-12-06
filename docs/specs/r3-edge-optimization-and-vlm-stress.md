@@ -1,7 +1,7 @@
 # Spec R3 — Edge optimisation, ONNX parity, fused Triton pre-processing and VLM crop stress
 
-- **Status:** Draft (2026-12-06). Written as provisional work under a draft Plan Brief; no
-  Colab units may be spent until the brief is approved.
+- **Status:** Approved (2026-12-06): the owner approved Plan Brief `rgbd-r3` unchanged, so the
+  provisional decisions below stand.
 - **Gate:** `R3` (`docs/IMPLEMENTATION_PLAN.md`, cap 60 CCU).
 - **Input decision:** ADR-0003 — optimise `student_motion_aware` (checkpoint SHA-256
   `c11740bc…`, see `artifacts/r2/val_students.json`), score threshold **0.45**, frozen.
@@ -233,3 +233,10 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   tie-break and H4 verdict are committed as code (`rgbd_lab.edge.selection`) before any R3
   GPU run, so the rule cannot drift once results are seen. Centroid drift reuses the R1
   motion-only measure with the reference run in place of the static frame.
+- 2026-12-06 decision: the owner approved brief `rgbd-r3` as drafted and confirmed
+  `student_motion_aware` as the R3 checkpoint (ADR-0003). The provisional work (spec, fused
+  reference, selection rules) was re-checked against the approved brief; nothing changes.
+- 2026-12-06 decision: lockfile gains a default dependency group `edge` (`triton`, `onnx`,
+  `onnxscript`, `onnxruntime`), licences logged in `benchmarks/PROVENANCE.md` first, as the
+  approved brief allows. Locally `triton` resolves to 3.9.0 while the VM has 3.8.0; the
+  kernel uses only core `tl` operations available in both.

@@ -120,3 +120,21 @@ The default training augmentation (horizontal flip) runs through `albumentations
 | opencv-python-headless | Apache-2.0 | |
 | pyarrow (vernier dependency) | Apache-2.0 | |
 | kornia (not installed: GPU augmentation stays off) | Apache-2.0 | |
+
+## R3 edge stack (licence verified 2026-12-06, before install; brief `rgbd-r3` approved)
+
+Workstation dependency group `edge` (CPU only: Triton interpreter tests, ONNX export and ONNX
+Runtime parity dry runs). The Colab L4/A100 VMs already ship `triton` and `torchao`
+(`artifacts/r2/pip_freeze_l4.txt`); exact versions are frozen next to every R3 artifact.
+
+| Package | Licence | Source checked |
+|---|---|---|
+| triton | MIT | PyPI metadata; GitHub `triton-lang/triton` licence (MIT) |
+| onnx | Apache-2.0 | PyPI licence expression; GitHub `onnx/onnx` (Apache-2.0) |
+| onnxscript | MIT | PyPI metadata |
+| onnx-ir (onnxscript dependency) | Apache-2.0 | PyPI licence expression |
+| onnxruntime / onnxruntime-gpu | MIT | PyPI classifier |
+| protobuf | BSD-3-Clause | PyPI metadata |
+| ml-dtypes | Apache-2.0 | PyPI licence expression |
+| flatbuffers | Apache-2.0 | PyPI classifier |
+| torchao (VM only) | BSD-3-Clause | licence text in GitHub `pytorch/ao` (`LICENSE`), read 2026-12-06 |
