@@ -683,8 +683,11 @@ def stage_worker(args: argparse.Namespace) -> None:
                 line["evals"][n][c.key] = r0.eval_frame(fr, m, s, depth_np).to_dict()
                 ms: dict[str, Any] = {n: st}
                 if extra:
-                    _, st2 = run_e2e(v, rgb_t, depth_t, fr.cam, c.est, dcfg, prep="torch")
+                    (m2, s2), st2 = run_e2e(v, rgb_t, depth_t, fr.cam, c.est, dcfg, prep="torch")
                     ms[f"{n}+torch_prep"] = st2
+                    if args.score_torch_prep:  # R4 paired kernel check (spec R4 §4)
+                        evs = line["evals"].setdefault(f"{n}+torch_prep", {})
+                        evs[c.key] = r0.eval_frame(fr, m2, s2, depth_np).to_dict()
                 line["ms"][c.key] = ms
             fh.write(json.dumps(line, allow_nan=True) + "\n")
             fh.flush()
@@ -1408,6 +1411,11 @@ def main() -> None:
     )
     ap.add_argument("--variants", default=",".join(VARIANTS))
     ap.add_argument("--limit", type=int, default=0, help="debug only: first N frames")
+    ap.add_argument(
+        "--score-torch-prep",
+        action="store_true",
+        help="worker stage: also score the PyTorch-prep outputs (R4 paired kernel check)",
+    )
     ap.add_argument("--vlm-n", type=int, default=0, help="debug only: fewer VLM instances")
     ap.add_argument(
         "--vlm-split",

@@ -59,27 +59,30 @@ versions, every command's exit code and the test count.
 
 ## 4. L4 spot reproducibility (`val_tune` only)
 
-- **Frames.** The first 64 `val_tune` frames of the frozen `motion-stress-v1` lock in its
-  own order, × {static, `v250_t33.3/per_row`}.
-- **Pipelines.**
-  - `fp32_vendor` and `bf16_compile`, each in its own process, as in R3 run 4;
-  - `bf16_compile` fed by the PyTorch pre-processing instead of the Triton kernel, which
-    gives the paired kernel check R3 left weaker than planned.
+Code: `benchmarks/colab/r4_spot_job.sh` (GPU) and `rgbd_lab.spot` (CPU).
+
+- **Frames.** All 324 `val_tune` frames in lock order, × the three run-4 conditions (static,
+  `v200_t33.3/per_row`, `v250_t33.3/per_row`): 972 timed frame-conditions per variant.
+- **Pipelines.** `fp32_vendor` and `bf16_compile`, each in its own process, through R3's
+  worker stage exactly as in run 4. `fp32_vendor` also scores its PyTorch-prep outputs (new
+  opt-in worker flag `--score-torch-prep`; off, R3 behaviour is unchanged). The kernel is the
+  same whatever network follows it, and run 4 already timed both prep paths for this variant.
+- **Reference.** `artifacts/r4/spot_reference.json`, extracted on the CPU from run 4's merged
+  per-frame file (outside git; its SHA-256 is checked against `artifacts/r3/README.md`) and
+  committed before the session. Merging run 4's own worker files reproduces it exactly.
 - **Tolerances, fixed before the session:**
 
-  | Measure | Tolerance against the committed run-4 value on the same frames |
+  | Measure | Pass |
   |---|---|
-  | F1 | within ±0.005 absolute |
-  | Centroid drift | `bf16_compile` drift p95 against `fp32_vendor` < 0.3 mm |
-  | Latency | end-to-end p99 within ±10% |
+  | F1@0.5, each variant and condition | within ±0.005 absolute of run 4 |
+  | Drift p95, `bf16_compile` against `fp32_vendor`, each condition | < 0.3 mm |
+  | End-to-end p99, each variant | within ±10% of run 4 on the same frames |
+  | Kernel: paired F1 difference, Triton − PyTorch prep (scene-cluster bootstrap) | CI includes 0, or lies within ±0.005 |
+  | Kernel: centroid drift p95 between the two prep paths, each condition | < 0.1 mm |
 
-  Run 4's per-frame file is kept outside git with its SHA-256, so the committed comparison
-  values are extracted on the workstation, committed to `artifacts/r4/spot_reference.json`
-  before the session, and checked by hash.
-- **Kernel check.** Paired F1 and centroid-p95 differences between Triton and PyTorch prep,
-  with scene-cluster bootstrap CIs. Pass: |ΔF1| CI includes 0 or lies within ±0.005, and
-  drift p95 < 0.1 mm.
-- **Budget.** One `rgbd-r4-l4` session, about 1–2 units, stopped and verified afterwards.
+  A miss is reported as a miss with the VM's versions; committed R3 numbers do not move.
+- **Budget.** One `rgbd-r4-l4` session, about 1 unit (setup dominates; about 100 s of frames
+  per variant), stopped and verified afterwards.
 
 ## 5. Release audit
 
@@ -105,7 +108,7 @@ versions, every command's exit code and the test count.
 - [x] `rgbd_lab.report` generator, figures and CPU tests on synthetic evidence.
 - [ ] Generated `summary.json`, `report.md`, figures committed.
 - [ ] Fresh-clone record.
-- [ ] Spot-reference extraction committed before the L4 session; spot check run.
+- [ ] Spot-reference extraction committed before the L4 session (done); spot check run.
 - [ ] Licence and privacy audit records; release checklist. (`rgbd_lab.audit` written.)
 
 ## Decision log
@@ -140,3 +143,11 @@ versions, every command's exit code and the test count.
   term. Its only hits are false positives: a number pattern matching float digits and test
   constants, and a workspace pattern matching this repository's own privacy rule in `AGENTS.md`
   and the plan's audit item. The scan is rerun at the final R4 head.
+- 2026-12-07 decision (provisional, draft brief rgbd-r4): the spot check uses all 324
+  `val_tune` frames instead of the first 64. The first 72 frames are easy isolated scenes where
+  both variants score F1 1.0, so an F1 tolerance there would check nothing; the extra frames
+  cost about 100 s per variant on L4.
+- 2026-12-07 decision (provisional, draft brief rgbd-r4): the paired kernel check runs on
+  `fp32_vendor`, not `bf16_compile`. Both spot workers then keep run 4's exact configuration;
+  `bf16_compile` did not time the PyTorch path in run 4, and adding it would change what is
+  being reproduced.
