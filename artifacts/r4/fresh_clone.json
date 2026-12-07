@@ -1,7 +1,7 @@
 {
   "clone_commit_matches": true,
   "cuda_visible_devices": "",
-  "git_commit": "6dd84e048b65a31ec170538920962224a2339b49",
+  "git_commit": "9fe4b0f64493a5100e57fb210f8c94e125f878c6",
   "os": "Linux x86_64",
   "passes": true,
   "platform": "cpu_workstation",
@@ -19,7 +19,7 @@
     "pytest": {
       "command": "uv run pytest -q",
       "counts": {
-        "passed": 164,
+        "passed": 166,
         "skipped": 1
       },
       "exit_code": 0
