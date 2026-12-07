@@ -1,0 +1,161 @@
+name, driver_version, memory.total [MiB], compute_cap
+NVIDIA L4, 580.82.07, 23034 MiB, 8.9
+downloaded {'file': 'tless_base.zip', 'bytes': 49597, 'seconds': 0.9, 'MBps': 0.1}
+extracted tless_base.zip 4
+downloaded {'file': 'tless_models.zip', 'bytes': 33468762, 'seconds': 1.1, 'MBps': 31.8}
+extracted tless_models.zip 93
+downloaded {'file': 'tless_test_primesense_all.zip', 'bytes': 8330530161, 'seconds': 66.0, 'MBps': 126.3}
+extracted tless_test_primesense_all.zip 24201
+FETCH_DONE {"downloads": [{"file": "tless_base.zip", "bytes": 49597, "seconds": 0.9, "MBps": 0.1}, {"file": "tless_models.zip", "bytes": 33468762, "seconds": 1.1, "MBps": 31.8}, {"file": "tless_test_primesense_all.zip", "bytes": 8330530161, "seconds": 66.0, "MBps": 126.3}], "extracted": {"tless_base.zip": 4, "tless_models.zip": 93, "tless_test_primesense_all.zip": 24201}, "total_seconds": 78.4}
+r2 install ok /usr/local/lib/python3.13/dist-packages/rfdetr/__init__.py
+r3 install ok torch 2.14.1+cu130 triton 3.8.0 torchao 0.10.0 transformers 5.24.0 onnx 1.23.2 ort 1.32.0 ['TensorrtExecutionProvider', 'CUDAExecutionProvider', 'CPUExecutionProvider']
+VARIANT fp32_eager built in 0.3 s
+VARIANT fp32_vendor built in 12.3 s
+DEVICE_PATH fp32_eager {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH fp32_vendor {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+ORDER fp32_only f1={'fp32_eager': {'v000/static': 1.0, 'v250_t33.3/per_row': 1.0}, 'fp32_vendor': {'v000/static': 0.9965397923875432, 'v250_t33.3/per_row': 1.0}} top1_fp32={'fp32_eager': [0.979781], 'fp32_vendor': [0.979597]}
+ORDER_MODE_DONE fp32_only rc=0
+VARIANT fp32_vendor built in 8.8 s
+VARIANT fp32_eager built in 0.1 s
+VARIANT bf16_eager built in 0.1 s
+Tensor-likes are not close!
+
+Mismatched elements: 186 / 400 (46.5%)
+Greatest absolute difference: 0.0205078125 at index (0, 6, 3) (up to 1e-05 allowed)
+Greatest relative difference: 0.10714285714285714 at index (0, 6, 3) (up to 1e-05 allowed)
+Tensor-likes are not close!
+
+Mismatched elements: 85 / 200 (42.5%)
+Greatest absolute difference: 0.03125 at index (0, 2, 1) (up to 1e-05 allowed)
+Greatest relative difference: 0.00881057268722467 at index (0, 44, 0) (up to 1e-05 allowed)
+Tensor-likes are not close!
+
+Mismatched elements: 422389 / 608400 (69.4%)
+Greatest absolute difference: 2.5 at index (0, 63, 19, 39) (up to 1e-05 allowed)
+Greatest relative difference: inf at index (0, 9, 19, 42) (up to 1e-05 allowed)
+VARIANT bf16_compile built in 8.2 s
+
+This call originates from:
+
+W1206 11:32:03.300000 2202 torch/_inductor/utils.py:1806] [0/0] Not enough SMs to use max_autotune_gemm mode
+VARIANT bf16_inductor built in 40.5 s
+DEVICE_PATH fp32_vendor {'n_frame_conditions': 0, 'n_masks': 0, 'identical': False, 'error': "AcceleratorError: CUDA error: unspecified launch failure\nSearch for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be i", 'uses_device_path': False}
+DEVICE_PATH fp32_eager {'n_frame_conditions': 0, 'n_masks': 0, 'identical': False, 'error': "AcceleratorError: CUDA error: unspecified launch failure\nSearch for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be i", 'uses_device_path': False}
+DEVICE_PATH bf16_eager {'n_frame_conditions': 0, 'n_masks': 0, 'identical': False, 'error': "AcceleratorError: CUDA error: unspecified launch failure\nSearch for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be i", 'uses_device_path': False}
+DEVICE_PATH bf16_compile {'n_frame_conditions': 0, 'n_masks': 0, 'identical': False, 'error': "AcceleratorError: CUDA error: unspecified launch failure\nSearch for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be i", 'uses_device_path': False}
+DEVICE_PATH bf16_inductor {'n_frame_conditions': 0, 'n_masks': 0, 'identical': False, 'error': "AcceleratorError: CUDA error: unspecified launch failure\nSearch for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be i", 'uses_device_path': False}
+Traceback (most recent call last):
+torch.AcceleratorError: CUDA error: unspecified launch failure
+Search for `cudaErrorLaunchFailure' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+The CUDA driver logged these messages, which may provide useful details:
+Sticky error detected
+Returning 719 (CUDA_ERROR_LAUNCH_FAILED) from cuStreamIsCapturing
+
+
+ORDER_MODE_DONE val_order rc=1
+Tensor-likes are not close!
+
+Mismatched elements: 186 / 400 (46.5%)
+Greatest absolute difference: 0.16552734375 at index (0, 2, 2) (up to 1e-05 allowed)
+Greatest relative difference: 0.6569767441860465 at index (0, 2, 2) (up to 1e-05 allowed)
+Tensor-likes are not close!
+
+Mismatched elements: 83 / 200 (41.5%)
+Greatest absolute difference: 0.0318603515625 at index (0, 3, 0) (up to 1e-05 allowed)
+Greatest relative difference: 1.0235294117647058 at index (0, 3, 0) (up to 1e-05 allowed)
+Tensor-likes are not close!
+
+Mismatched elements: 414417 / 608400 (68.1%)
+Greatest absolute difference: 6.0 at index (0, 2, 37, 0) (up to 1e-05 allowed)
+Greatest relative difference: inf at index (0, 1, 28, 72) (up to 1e-05 allowed)
+VARIANT bf16_compile built in 8.9 s
+VARIANT bf16_eager built in 0.1 s
+
+This call originates from:
+
+VARIANT bf16_inductor built in 8.6 s
+VARIANT fp32_eager built in 0.2 s
+VARIANT fp32_vendor built in 8.0 s
+DEVICE_PATH bf16_compile {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH bf16_eager {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH bf16_inductor {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH fp32_eager {'n_frame_conditions': 12, 'n_masks': 32, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH fp32_vendor {'n_frame_conditions': 12, 'n_masks': 0, 'identical': True, 'uses_device_path': True}
+ORDER test_order f1={'bf16_compile': {'v000/static': 1.0, 'v250_t33.3/per_row': 1.0}, 'bf16_eager': {'v000/static': 1.0, 'v250_t33.3/per_row': 1.0}, 'bf16_inductor': {'v000/static': 1.0, 'v250_t33.3/per_row': 1.0}, 'fp32_eager': {'v000/static': 0.8313725490196079, 'v250_t33.3/per_row': 0.915129151291513}, 'fp32_vendor': {'v000/static': 0.0, 'v250_t33.3/per_row': 0.013793103448275862}} top1_fp32={'fp32_eager': [0.865762], 'fp32_vendor': [0.207615]}
+ORDER_MODE_DONE test_order rc=0
+Tensor-likes are not close!
+
+Mismatched elements: 182 / 400 (45.5%)
+Greatest absolute difference: 0.0087890625 at index (0, 4, 3) (up to 1e-05 allowed)
+Greatest relative difference: 0.08 at index (0, 4, 3) (up to 1e-05 allowed)
+Tensor-likes are not close!
+
+Mismatched elements: 86 / 200 (43.0%)
+Greatest absolute difference: 0.0625 at index (0, 1, 1) (up to 1e-05 allowed)
+Greatest relative difference: 0.7581395348837209 at index (0, 0, 0) (up to 1e-05 allowed)
+Tensor-likes are not close!
+
+Mismatched elements: 393157 / 608400 (64.6%)
+Greatest absolute difference: 1.25 at index (0, 30, 15, 6) (up to 1e-05 allowed)
+Greatest relative difference: inf at index (0, 36, 23, 33) (up to 1e-05 allowed)
+VARIANT bf16_compile built in 8.8 s
+VARIANT bf16_eager built in 0.1 s
+
+This call originates from:
+
+VARIANT bf16_inductor built in 8.6 s
+VARIANT fp32_eager built in 0.1 s
+VARIANT fp32_vendor built in 8.0 s
+DEVICE_PATH bf16_compile {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH bf16_eager {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH bf16_inductor {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH fp32_eager {'n_frame_conditions': 12, 'n_masks': 32, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH fp32_vendor {'n_frame_conditions': 12, 'n_masks': 0, 'identical': True, 'uses_device_path': True}
+ORDER test_build_fp32_run f1={'fp32_eager': {'v000/static': 0.88, 'v250_t33.3/per_row': 0.8928571428571429}, 'fp32_vendor': {'v000/static': 0.0, 'v250_t33.3/per_row': 0.0}} top1_fp32={'fp32_eager': [0.762715], 'fp32_vendor': [0.301678]}
+ORDER_MODE_DONE test_build_fp32_run rc=0
+Tensor-likes are not close!
+
+Mismatched elements: 179 / 400 (44.8%)
+Greatest absolute difference: 0.013671875 at index (0, 99, 1) (up to 1e-05 allowed)
+Greatest relative difference: 0.11413043478260869 at index (0, 44, 3) (up to 1e-05 allowed)
+Tensor-likes are not close!
+
+Mismatched elements: 61 / 200 (30.5%)
+Greatest absolute difference: 0.0625 at index (0, 47, 1) (up to 1e-05 allowed)
+Greatest relative difference: 0.009345794392523364 at index (0, 47, 1) (up to 1e-05 allowed)
+Tensor-likes are not close!
+
+Mismatched elements: 434721 / 608400 (71.5%)
+Greatest absolute difference: 2.0 at index (0, 47, 24, 60) (up to 1e-05 allowed)
+Greatest relative difference: inf at index (0, 8, 12, 62) (up to 1e-05 allowed)
+VARIANT bf16_compile built in 8.9 s
+VARIANT fp32_eager built in 0.1 s
+VARIANT fp32_vendor built in 8.1 s
+DEVICE_PATH bf16_compile {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH fp32_eager {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH fp32_vendor {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+ORDER after_bf16_compile f1={'bf16_compile': {'v000/static': 1.0, 'v250_t33.3/per_row': 1.0}, 'fp32_eager': {'v000/static': 1.0, 'v250_t33.3/per_row': 1.0}, 'fp32_vendor': {'v000/static': 0.9965397923875432, 'v250_t33.3/per_row': 1.0}} top1_fp32={'fp32_eager': [0.979781], 'fp32_vendor': [0.979597]}
+ORDER_MODE_DONE after_bf16_compile rc=0
+VARIANT bf16_eager built in 0.3 s
+VARIANT fp32_eager built in 0.1 s
+VARIANT fp32_vendor built in 8.5 s
+DEVICE_PATH bf16_eager {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH fp32_eager {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH fp32_vendor {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+ORDER after_bf16_eager f1={'bf16_eager': {'v000/static': 1.0, 'v250_t33.3/per_row': 1.0}, 'fp32_eager': {'v000/static': 1.0, 'v250_t33.3/per_row': 1.0}, 'fp32_vendor': {'v000/static': 0.9965397923875432, 'v250_t33.3/per_row': 1.0}} top1_fp32={'fp32_eager': [0.979781], 'fp32_vendor': [0.979597]}
+ORDER_MODE_DONE after_bf16_eager rc=0
+
+This call originates from:
+
+VARIANT bf16_inductor built in 9.3 s
+VARIANT fp32_eager built in 0.1 s
+VARIANT fp32_vendor built in 8.6 s
+DEVICE_PATH bf16_inductor {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH fp32_eager {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+DEVICE_PATH fp32_vendor {'n_frame_conditions': 12, 'n_masks': 36, 'identical': True, 'uses_device_path': True}
+ORDER after_bf16_inductor f1={'bf16_inductor': {'v000/static': 1.0, 'v250_t33.3/per_row': 1.0}, 'fp32_eager': {'v000/static': 1.0, 'v250_t33.3/per_row': 1.0}, 'fp32_vendor': {'v000/static': 0.9965397923875432, 'v250_t33.3/per_row': 1.0}} top1_fp32={'fp32_eager': [0.979781], 'fp32_vendor': [0.979597]}
+ORDER_MODE_DONE after_bf16_inductor rc=0
+R3_ORDER_DONE
+JOB_OK

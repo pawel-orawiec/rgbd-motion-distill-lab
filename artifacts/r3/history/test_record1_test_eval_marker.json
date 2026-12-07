@@ -1,0 +1,6 @@
+{
+ "checkpoints": {
+  "selected": "bf16_compile",
+  "student_motion_aware": "c11740bca51d1092be111623bbfe45992210022c18c01c7baaddba119e496e17"
+ }
+}

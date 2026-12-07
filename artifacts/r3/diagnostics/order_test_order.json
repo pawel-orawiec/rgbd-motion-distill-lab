@@ -1,0 +1,184 @@
+{
+ "provenance": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "7efddbd0825d4105256392ffa7ed044bfaebc3aa",
+  "gpu_name": "NVIDIA L4",
+  "compute_capability": [
+   8,
+   9
+  ],
+  "gpu_total_memory_gib": 22.03,
+  "driver": "580.82.07",
+  "platform": "colab_l4_sm89"
+ },
+ "lock_file": "benchmarks/frozen/rgbd-eval-v1.lock.json",
+ "lock_file_sha256": "59cb3e26966272bb95d9f3c45810683ff10f46ab02f530fb7a41153da2d29a06",
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "split": "val_tune",
+ "mode": "test_order",
+ "build_order": [
+  "bf16_compile",
+  "bf16_eager",
+  "bf16_inductor",
+  "fp32_eager",
+  "fp32_vendor"
+ ],
+ "run_order": [
+  "bf16_compile",
+  "bf16_eager",
+  "bf16_inductor",
+  "fp32_eager",
+  "fp32_vendor"
+ ],
+ "failed": {},
+ "device_path": {
+  "bf16_compile": true,
+  "bf16_eager": true,
+  "bf16_inductor": true,
+  "fp32_eager": true,
+  "fp32_vendor": true
+ },
+ "n_frames": 48,
+ "f1": {
+  "bf16_compile": {
+   "v000/static": 1.0,
+   "v250_t33.3/per_row": 1.0
+  },
+  "bf16_eager": {
+   "v000/static": 1.0,
+   "v250_t33.3/per_row": 1.0
+  },
+  "bf16_inductor": {
+   "v000/static": 1.0,
+   "v250_t33.3/per_row": 1.0
+  },
+  "fp32_eager": {
+   "v000/static": 0.8313725490196079,
+   "v250_t33.3/per_row": 0.915129151291513
+  },
+  "fp32_vendor": {
+   "v000/static": 0.0,
+   "v250_t33.3/per_row": 0.013793103448275862
+  }
+ },
+ "n_pred": {
+  "bf16_compile": {
+   "v000/static": 144,
+   "v250_t33.3/per_row": 144
+  },
+  "bf16_eager": {
+   "v000/static": 144,
+   "v250_t33.3/per_row": 144
+  },
+  "bf16_inductor": {
+   "v000/static": 144,
+   "v250_t33.3/per_row": 144
+  },
+  "fp32_eager": {
+   "v000/static": 111,
+   "v250_t33.3/per_row": 127
+  },
+  "fp32_vendor": {
+   "v000/static": 0,
+   "v250_t33.3/per_row": 1
+  }
+ },
+ "fp32_top_scores_before_sweep": {
+  "fp32_eager": [
+   0.762715,
+   0.566039,
+   0.486537,
+   0.436923,
+   0.256897,
+   0.209986,
+   0.188848,
+   0.173915,
+   0.15891,
+   0.154834,
+   0.147762,
+   0.138463,
+   0.134822,
+   0.131847,
+   0.131704,
+   0.121991,
+   0.119404,
+   0.119396,
+   0.112463,
+   0.109946
+  ],
+  "fp32_vendor": [
+   0.301678,
+   0.245663,
+   0.095322,
+   0.074585,
+   0.065629,
+   0.060267,
+   0.054807,
+   0.045529,
+   0.042643,
+   0.040071,
+   0.039674,
+   0.037226,
+   0.035825,
+   0.034254,
+   0.034182,
+   0.032887,
+   0.032527,
+   0.031927,
+   0.028621,
+   0.028569
+  ]
+ },
+ "fp32_top_scores_after_sweep": {
+  "fp32_eager": [
+   0.865762,
+   0.658867,
+   0.326278,
+   0.233479,
+   0.199209,
+   0.181633,
+   0.15325,
+   0.147189,
+   0.144778,
+   0.14406,
+   0.138138,
+   0.135491,
+   0.135336,
+   0.1325,
+   0.126699,
+   0.121351,
+   0.117591,
+   0.108943,
+   0.108895,
+   0.105512
+  ],
+  "fp32_vendor": [
+   0.207615,
+   0.08642,
+   0.08552,
+   0.070689,
+   0.067742,
+   0.067344,
+   0.062662,
+   0.055616,
+   0.051225,
+   0.049436,
+   0.046091,
+   0.044816,
+   0.044632,
+   0.043754,
+   0.043726,
+   0.042067,
+   0.041547,
+   0.041542,
+   0.041342,
+   0.040778
+  ]
+ },
+ "checkpoint_sha256": "c11740bca51d1092be111623bbfe45992210022c18c01c7baaddba119e496e17",
+ "seconds": 54.4
+}
