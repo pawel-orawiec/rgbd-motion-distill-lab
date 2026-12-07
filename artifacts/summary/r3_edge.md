@@ -118,13 +118,42 @@ Parity over 972 `val_tune` frame-conditions. Rule: kernel floats before rounding
 | `prep_triton` | 972 | 0.6 / 0.7 / 0.8 / 263.7 |
 | `prep_r2_path` | 972 | 9.3 / 22.7 / 23.6 / 29.5 |
 
-## `test_eval`: pending
+## `test_eval` record 2 on `colab_l4_sm89` (commit `f637e47`)
+
+Why a further record: owner-approved second test_eval record (2026-12-07): record 1 compared against an FP32 reference damaged by building several variants in one CUDA process; record 2 runs every variant in its own process; selection re-applied on val_tune run 4 with the same rule and limits.
+
+756 frames × 5 conditions; selected on `val_tune`: `bf16_compile`. Accuracy is against `fp32_vendor` (the R2 FP32 path).
+
+| Variant | e2e p50 / p95 / p99 / max ms | miss 10 ms | `v000/static` F1 / loss / drift mm | `v200_t16.7/per_row` F1 / loss / drift mm | `v200_t33.3/per_row` F1 / loss / drift mm | `v250_t16.7/per_row` F1 / loss / drift mm | `v250_t33.3/per_row` F1 / loss / drift mm |
+|---|---|---|---|---|---|---|---|
+| `fp32_eager` | 25.3 / 26.4 / 28.1 / 33.1 | 1.000 | 0.886 / -0.0006 / 0.012 | 0.890 / 0.0003 / 0.011 | 0.889 / 0.0003 / 0.012 | 0.891 / 0.0001 / 0.012 | 0.890 / 0.0002 / 0.012 |
+| `fp32_vendor` | 10.9 / 11.3 / 11.7 / 12.9 | 1.000 | 0.886 / 0.0000 / 0.000 | 0.890 / 0.0000 / 0.000 | 0.889 / 0.0000 / 0.000 | 0.892 / 0.0000 / 0.000 | 0.890 / 0.0000 / 0.000 |
+| `bf16_eager` | 23.7 / 24.9 / 26.4 / 30.7 | 1.000 | 0.885 / 0.0009 / 0.061 | 0.890 / 0.0001 / 0.060 | 0.889 / 0.0000 / 0.057 | 0.891 / 0.0007 / 0.060 | 0.890 / 0.0001 / 0.061 |
+| `bf16_compile` | 8.7 / 9.2 / 9.5 / 11.3 | 0.005 | 0.885 / 0.0005 / 0.056 | 0.890 / 0.0001 / 0.058 | 0.888 / 0.0007 / 0.054 | 0.892 / -0.0008 / 0.057 | 0.891 / -0.0009 / 0.058 |
+| `bf16_inductor` | 9.9 / 10.4 / 10.8 / 11.8 | 0.239 | 0.885 / 0.0010 / 0.054 | 0.891 / -0.0005 / 0.049 | 0.889 / -0.0004 / 0.050 | 0.892 / -0.0001 / 0.053 | 0.890 / 0.0006 / 0.054 |
+| `fp8_l4` | 12.0 / 12.4 / 12.8 / 14.1 | 1.000 | 0.887 / -0.0019 / 0.284 | 0.891 / -0.0006 / 0.246 | 0.892 / -0.0033 / 0.248 | 0.894 / -0.0022 / 0.258 | 0.891 / -0.0014 / 0.258 |
+| `fp8_l4_mixed` | 11.9 / 12.4 / 13.3 / 14.9 | 1.000 | 0.889 / -0.0035 / 0.256 | 0.892 / -0.0016 / 0.202 | 0.892 / -0.0038 / 0.202 | 0.894 / -0.0027 / 0.199 | 0.892 / -0.0022 / 0.206 |
+| `int8_ptq` | 11.8 / 12.4 / 13.0 / 14.6 | 1.000 | 0.885 / 0.0012 / 0.206 | 0.890 / 0.0003 / 0.160 | 0.889 / 0.0002 / 0.165 | 0.891 / 0.0002 / 0.165 | 0.888 / 0.0025 / 0.164 |
+| `int8_ptq_mixed` | 11.8 / 12.3 / 13.0 / 17.2 | 1.000 | 0.884 / 0.0015 / 0.184 | 0.889 / 0.0019 / 0.144 | 0.889 / 0.0000 / 0.146 | 0.891 / 0.0009 / 0.153 | 0.888 / 0.0022 / 0.149 |
+| `onnx_ort` | 14.1 / 14.8 / 16.0 / 19.4 | 1.000 | 0.886 / 0.0000 / 0.012 | 0.890 / 0.0003 / 0.012 | 0.888 / 0.0007 / 0.012 | 0.892 / -0.0001 / 0.012 | 0.890 / -0.0003 / 0.012 |
+| `int8_qdq_onnx` | 17.7 / 18.6 / 20.6 / 23.9 | 1.000 | 0.888 / -0.0023 / 0.368 ✗ | 0.890 / 0.0009 / 0.384 ✗ | 0.889 / -0.0003 / 0.399 ✗ | 0.892 / -0.0004 / 0.397 ✗ | 0.889 / 0.0009 / 0.380 ✗ |
+| `bf16_eager+torch_prep` | 27.2 / 28.2 / 29.8 / 36.8 | 1.000 | — | — | — | — | — |
+
+### H4: **met**
+
+- selected p99 9.54 ms (budget < 10.0 ms: yes); speed-up over `bf16_eager+torch_prep` 3.12× (≥ 2.5×: yes)
+- accuracy by cell: `v000/static` yes, `v200_t33.3/per_row` yes, `v250_t33.3/per_row` yes
+
+Isolation: one CUDA process per variant (--stage worker): variants built together in one process changed each other's outputs (spec R3 decision log); the fingerprint is each variant's top query scores on one fixed static val_tune frame, before warm-up, and its change after the sweep
+
+Fingerprint stability (largest change of the fixed-frame top-20 scores over the variant's own sweep; 0 means the model was not disturbed): `fp32_eager` 0.000000, `fp32_vendor` 0.000000, `bf16_eager` 0.000000, `bf16_compile` 0.000000, `bf16_inductor` 0.000000, `fp8_l4` 0.000000, `fp8_l4_mixed` 0.000000, `int8_ptq` 0.000000, `int8_ptq_mixed` 0.000000, `onnx_ort` 0.000000, `int8_qdq_onnx` 0.000000.
 
 ### All `test_eval` records (static F1 against the ground truth, per variant)
 
 | Record | commit | one process per variant | selected | selected p99 ms | `fp32_vendor` reference F1 | `bf16_compile` | `bf16_eager` | `bf16_inductor` | `fp32_eager` | `fp32_vendor` | `fp8_l4` | `fp8_l4_mixed` | `int8_ptq` | `int8_ptq_mixed` | `int8_qdq_onnx` | `onnx_ort` | H4 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | record1 | `219b2e0` | no | `bf16_compile` | 9.40 | 0.791 | 0.885 | 0.885 | 0.885 | 0.769 | 0.791 | 0.889 | 0.888 | 0.885 | 0.885 | 0.888 | 0.886 | missed |
+| record2 | `f637e47` | yes | `bf16_compile` | 9.54 | 0.886 | 0.885 | 0.885 | 0.885 | 0.886 | 0.886 | 0.887 | 0.889 | 0.885 | 0.884 | 0.888 | 0.886 | met |
 
 ## Roofline timing (`val_tune`, `v250_t33.3/per_row`, network forward only)
 
@@ -166,6 +195,7 @@ Sources:
 - `artifacts/r3/history/val_run3_variants_val.json` (sha256 `2dd2ba1d770337ec…`)
 - `artifacts/r3/variants_val.json` (sha256 `4e5ecc1738793fb1…`)
 - `artifacts/r3/kernel_parity.json` (sha256 `6721da1245957ea5…`)
+- `artifacts/r3/variants_test.json` (sha256 `1d7573d59e5f71d5…`)
 - `artifacts/r3/history/test_record1_variants_test.json` (sha256 `d9c5e773ec30a252…`)
 - `artifacts/r3/roofline_colab_l4_sm89.json` (sha256 `01b95df99265ed3a…`)
 - `artifacts/r3/vlm_crops.json` (sha256 `35d7b21cbf3b2589…`)

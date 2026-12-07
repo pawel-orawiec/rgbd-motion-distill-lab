@@ -1,0 +1,8 @@
+{
+ "checkpoints": {
+  "reason": "owner-approved second test_eval record (2026-12-07): record 1 compared against an FP32 reference damaged by building several variants in one CUDA process; record 2 runs every variant in its own process; selection re-applied on val_tune run 4 with the same rule and limits",
+  "record": "2",
+  "selected": "bf16_compile",
+  "student_motion_aware": "c11740bca51d1092be111623bbfe45992210022c18c01c7baaddba119e496e17"
+ }
+}
