@@ -51,6 +51,30 @@
  ],
  "kernel": null,
  "test_eval": null,
+ "test_history": [
+  {
+   "record": "record1",
+   "git_commit": "219b2e05ef58ea41ad0378df758b61672c0e4465",
+   "isolated": false,
+   "selected": "bf16_compile",
+   "selected_p99_ms": 9.395809259895032,
+   "static_f1": {
+    "bf16_compile": 0.8852527357998958,
+    "bf16_eager": 0.8848598520370949,
+    "bf16_inductor": 0.8848118419681017,
+    "fp32_eager": 0.7692500942092702,
+    "fp32_vendor": 0.7907688942360276,
+    "fp8_l4": 0.8892371995820272,
+    "fp8_l4_mixed": 0.8880300814706497,
+    "int8_ptq": 0.8846113827905525,
+    "int8_ptq_mixed": 0.8850682504949463,
+    "int8_qdq_onnx": 0.8877240800922529,
+    "onnx_ort": 0.8856635689673176
+   },
+   "reference_static_f1": 0.7907688942360276,
+   "h4_verdict": "missed"
+  }
+ ],
  "roofline": [
   {
    "platform": "colab_l4_sm89",
@@ -383,6 +407,10 @@
   {
    "file": "artifacts/r3/history/val_run3_variants_val.json",
    "sha256": "2dd2ba1d770337ec847d5fa51b00aae7f417add682bf7ba5cec8ae382a7219bc"
+  },
+  {
+   "file": "artifacts/r3/history/test_record1_variants_test.json",
+   "sha256": "d9c5e773ec30a25267e784b717bd115c73e5a3dba72a2a574914cd860ba497a9"
   },
   {
    "file": "artifacts/r3/roofline_colab_l4_sm89.json",

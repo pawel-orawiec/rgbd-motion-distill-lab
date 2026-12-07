@@ -206,3 +206,30 @@ def test_r3_summary_pending(tmp_path: Path) -> None:
     s = build_r3_summary(art, tmp_path)
     md = render_r3_markdown(s)
     assert s["sources"] == [] and "## `test_eval`: pending" in md
+
+
+def test_r3_summary_test_record_history(tmp_path: Path) -> None:
+    art = tmp_path / "artifacts" / "r3"
+    (art / "history").mkdir(parents=True)
+    _evidence(art)
+    first = json.loads((art / "variants_test.json").read_text())
+    (art / "history" / "test_record1_variants_test.json").write_text(json.dumps(first))
+    second = first | {
+        "record": 2,
+        "record_reason": "the first record's reference was damaged",
+        "isolation": "one CUDA process per variant",
+        "fingerprints": {"bf16_compile": {"top_scores": [0.9], "max_abs_change_after_sweep": 0.0}},
+    }
+    _write(art, "variants_test.json", second)
+    s = build_r3_summary(art, tmp_path)
+    rows = s["test_history"]
+    assert [r["record"] for r in rows] == ["record1", "record2"]
+    assert [r["isolated"] for r in rows] == [False, True]
+    assert rows[1]["static_f1"]["bf16_compile"] is not None
+    assert s["test_eval"]["record"] == 2
+    assert s["test_eval"]["fingerprint_drift"] == {"bf16_compile": 0.0}
+    md = render_r3_markdown(s)
+    assert "## `test_eval` record 2 on `colab_l4_sm89`" in md
+    assert "Why a further record: the first record's reference was damaged." in md
+    assert "### All `test_eval` records" in md
+    assert "| record2 | `bbbbbbb` | yes | `bf16_compile` |" in md

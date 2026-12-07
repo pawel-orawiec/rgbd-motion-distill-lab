@@ -17,6 +17,12 @@ Lockfile `rgbd-eval-v1` content `None`; checkpoint `None` (`None…`).
 
 ## `test_eval`: pending
 
+### All `test_eval` records (static F1 against the ground truth, per variant)
+
+| Record | commit | one process per variant | selected | selected p99 ms | `fp32_vendor` reference F1 | `bf16_compile` | `bf16_eager` | `bf16_inductor` | `fp32_eager` | `fp32_vendor` | `fp8_l4` | `fp8_l4_mixed` | `int8_ptq` | `int8_ptq_mixed` | `int8_qdq_onnx` | `onnx_ort` | H4 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| record1 | `219b2e0` | no | `bf16_compile` | 9.40 | 0.791 | 0.885 | 0.885 | 0.885 | 0.769 | 0.791 | 0.889 | 0.888 | 0.885 | 0.885 | 0.888 | 0.886 | missed |
+
 ## Roofline timing (`val_tune`, `v250_t33.3/per_row`, network forward only)
 
 | Segment | `colab_l4_sm89` p50 / p99 ms |
@@ -55,5 +61,6 @@ Sources:
 - `artifacts/r3/history/val_run1_variants_val.json` (sha256 `e320e1f329c66f38…`)
 - `artifacts/r3/history/val_run2_variants_val.json` (sha256 `a38c01da48a57d4b…`)
 - `artifacts/r3/history/val_run3_variants_val.json` (sha256 `2dd2ba1d770337ec…`)
+- `artifacts/r3/history/test_record1_variants_test.json` (sha256 `d9c5e773ec30a252…`)
 - `artifacts/r3/roofline_colab_l4_sm89.json` (sha256 `01b95df99265ed3a…`)
 - `artifacts/r3/vlm_crops.json` (sha256 `35d7b21cbf3b2589…`)

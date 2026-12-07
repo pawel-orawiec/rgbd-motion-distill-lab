@@ -3,7 +3,8 @@
 Reads the ``val_tune`` variant matrix and selection (``variants_val.json``), the kernel parity
 record (``kernel_parity.json``), the one-time ``test_eval`` record with H4
 (``variants_test.json``), the roofline timings (``roofline_<platform>.json``) and the VLM crop
-test (``vlm_crops.json``). Missing files are reported as pending. Writes
+test (``vlm_crops.json``). Earlier ``val_tune`` runs and ``test_eval`` records kept in
+``history/`` are summarised as history rows. Missing files are reported as pending. Writes
 ``artifacts/r3/r3_summary.json`` (with a SHA-256 pointer to every source) and
 ``artifacts/summary/r3_edge.md``. Run: ``uv run python -m rgbd_lab.edge.summary``.
 """
@@ -47,6 +48,14 @@ def _stage_row(t: dict[str, Any]) -> dict[str, Any]:
     return {s: {k: t[s].get(k) for k in ("p50_ms", "p99_ms")} for s in STAGES if s in t}
 
 
+def _fingerprint_drift(rec: dict[str, Any]) -> dict[str, Any] | None:
+    """Largest change of each variant's fixed-frame top scores over its own sweep."""
+    fps = rec.get("fingerprints")
+    if not fps:
+        return None
+    return {n: f.get("max_abs_change_after_sweep") for n, f in fps.items()}
+
+
 def build_val(v: dict[str, Any]) -> dict[str, Any]:
     refs = list(next(iter(v["accuracy"].values())).keys()) if v["accuracy"] else []
     variants: dict[str, Any] = {}
@@ -88,6 +97,8 @@ def build_val(v: dict[str, Any]) -> dict[str, Any]:
         "variants": variants,
         "selection": v["selection"],
         "peak_vram_gib": v["peak_vram_gib"],
+        "isolation": v.get("isolation"),
+        "fingerprint_drift": _fingerprint_drift(v),
     }
 
 
@@ -119,6 +130,31 @@ def build_test(t: dict[str, Any]) -> dict[str, Any]:
         },
         "h4": t["h4"],
         "peak_vram_gib": t["peak_vram_gib"],
+        "record": t.get("record", 1),
+        "record_reason": t.get("record_reason"),
+        "isolation": t.get("isolation"),
+        "fingerprint_drift": _fingerprint_drift(t),
+    }
+
+
+def _test_history_row(label: str, t: dict[str, Any]) -> dict[str, Any]:
+    sel = t["selected"]
+    acc = t["accuracy_vs_fp32_vendor"]
+    h4 = t.get("h4") or {}
+    return {
+        "record": label,
+        "git_commit": t["provenance"].get("git_commit"),
+        "isolated": bool(t.get("isolation")),
+        "selected": sel,
+        "selected_p99_ms": t["timing_e2e"].get(sel, {}).get("p99_ms"),
+        "static_f1": {
+            n: next((c["f1_variant"] for k, c in per.items() if k.endswith("static")), None)
+            for n, per in acc.items()
+        },
+        "reference_static_f1": next(
+            (c["f1_reference"] for k, c in acc.get(sel, {}).items() if k.endswith("static")), None
+        ),
+        "h4_verdict": h4.get("verdict"),
     }
 
 
@@ -161,6 +197,12 @@ def build_r3_summary(art: Path, repo: Path) -> dict[str, Any]:
         history.append(_history_row("final", val))
     kernel = _read(art, "kernel_parity.json", sources, repo)
     test = _read(art, "variants_test.json", sources, repo)
+    test_history = [
+        _test_history_row(p.name.split("_")[1], _read(art / "history", p.name, sources, repo))
+        for p in sorted((art / "history").glob("test_record*_variants_test.json"))
+    ]
+    if test is not None:
+        test_history.append(_test_history_row(f"record{test.get('record', 1)}", test))
     roofs = [
         build_roofline(_read(art, p.name, sources, repo))
         for p in sorted(art.glob("roofline_*.json"))
@@ -173,6 +215,7 @@ def build_r3_summary(art: Path, repo: Path) -> dict[str, Any]:
         "val_history": history,
         "kernel": None if kernel is None else build_kernel(kernel),
         "test_eval": None if test is None else build_test(test),
+        "test_history": test_history,
         "roofline": roofs,
         "vlm": None
         if vlm is None
@@ -296,6 +339,22 @@ def _val_lines(v: dict[str, Any]) -> list[str]:
         f"{', '.join(f'`{p}`' for p in sel['passing'])}.",
         "",
     ]
+    return lines + _isolation_lines(v)
+
+
+def _isolation_lines(r: dict[str, Any]) -> list[str]:
+    lines: list[str] = []
+    if r.get("isolation"):
+        lines += [f"Isolation: {r['isolation']}", ""]
+    drift = r.get("fingerprint_drift")
+    if drift:
+        lines += [
+            "Fingerprint stability (largest change of the fixed-frame top-20 scores over the "
+            "variant's own sweep; 0 means the model was not disturbed): "
+            + ", ".join(f"`{n}` {_f(d, 6)}" for n, d in drift.items())
+            + ".",
+            "",
+        ]
     return lines
 
 
@@ -346,9 +405,10 @@ def _kernel_lines(k: dict[str, Any]) -> list[str]:
 def _test_lines(t: dict[str, Any]) -> list[str]:
     h4 = t["h4"]
     lines = [
-        f"## `test_eval` record on `{t['platform']}` "
-        f"(one time, commit `{str(t['git_commit'])[:7]}`)",
+        f"## `test_eval` record {t['record']} on `{t['platform']}` "
+        f"(commit `{str(t['git_commit'])[:7]}`)",
         "",
+        *([f"Why a further record: {t['record_reason']}.", ""] if t.get("record_reason") else []),
         f"{t['n_frames']} frames × {len(t['conditions'])} conditions; selected on `val_tune`: "
         f"`{t['selected']}`. Accuracy is against `fp32_vendor` (the R2 FP32 path).",
         "",
@@ -381,6 +441,25 @@ def _test_lines(t: dict[str, Any]) -> list[str]:
             "- accuracy by cell: "
             + ", ".join(f"`{c}` {_yes(ok)}" for c, ok in h4["accuracy_by_cell"].items()),
         ]
+    return [*lines, "", *_isolation_lines(t)]
+
+
+def _test_history_lines(rows: list[dict[str, Any]]) -> list[str]:
+    names = sorted({n for r in rows for n in r["static_f1"]})
+    lines = [
+        "### All `test_eval` records (static F1 against the ground truth, per variant)",
+        "",
+        "| Record | commit | one process per variant | selected | selected p99 ms "
+        "| `fp32_vendor` reference F1 | " + " | ".join(f"`{n}`" for n in names) + " | H4 |",
+        "|---|---|---|---|---|---|" + "---|" * len(names) + "---|",
+    ]
+    for r in rows:
+        f1 = " | ".join(_f(r["static_f1"].get(n), 3) for n in names)
+        lines.append(
+            f"| {r['record']} | `{str(r['git_commit'])[:7]}` | {_yes(r['isolated'])} "
+            f"| `{r['selected']}` | {_f(r['selected_p99_ms'])} | {_f(r['reference_static_f1'], 3)} "
+            f"| {f1} | {r['h4_verdict'] or '—'} |"
+        )
     return [*lines, ""]
 
 
@@ -469,6 +548,8 @@ def render_r3_markdown(summary: dict[str, Any]) -> str:
             lines += [f"## `{key}`: pending", ""]
         if key == "val_tune" and len(summary.get("val_history", [])) > 1:
             lines += _history_lines(summary["val_history"])
+        if key == "test_eval" and summary.get("test_history"):
+            lines += _test_history_lines(summary["test_history"])
         if key == "test_eval":
             lines += _roof_lines(summary["roofline"]) if summary["roofline"] else []
     lines += ["Sources:", ""]
