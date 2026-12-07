@@ -218,3 +218,8 @@ them.
   was re-checked against the approved text, which is unchanged, so it stands. The library
   licences outside the project's list (numpy and torch bundled parts, pillow MIT-CMU,
   typing-extensions PSF-2.0, pathspec MPL-2.0, matplotlib) are accepted.
+- 2026-12-07 decision: the spot job gives each worker one restart (the sweep resumes from its
+  file, as R3's runner does) and creates the work directory. A CPU dry run on 2 `val_tune`
+  frames ran both workers and merged them, and the comparison and the paired kernel check ran
+  on the result (why: catch wiring errors before spending units). Colab balance before the
+  session: 79.35.

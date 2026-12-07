@@ -14,9 +14,20 @@ SCENES="$(python3 -c 'import json; l=json.load(open("benchmarks/frozen/rgbd-eval
 [[ -f /content/out/fetch_log.json ]] || python3 -u benchmarks/colab/r0_fetch_data.py --scenes "${SCENES}"
 python3 -c "import onnxruntime" 2>/dev/null || bash benchmarks/colab/r3_install.sh
 python3 -m pip freeze > "$OUT/pip_freeze_l4.txt"
-python3 -u benchmarks/colab/r3_edge.py --stage worker --split val_tune --variant fp32_vendor \
-  --score-torch-prep --out "$OUT"
-python3 -u benchmarks/colab/r3_edge.py --stage worker --split val_tune --variant bf16_compile \
-  --out "$OUT"
+mkdir -p /content/r3_work
+# Each variant alone in its own process; a process that dies is started once more and resumes
+# its frame sweep (as R3's run_workers does). Every attempt is logged.
+worker() {
+  local v="$1"; shift
+  for i in 1 2; do
+    [[ -f "$OUT/workers/val_tune_${v}.json" ]] && return 0
+    echo "WORKER_ATTEMPT ${v} ${i} $(date -Is)" | tee -a "$OUT/attempts.log"
+    python3 -u benchmarks/colab/r3_edge.py --stage worker --split val_tune --variant "$v" \
+      --out "$OUT" "$@" || echo "WORKER_EXIT ${v} ${i} rc=$?" | tee -a "$OUT/attempts.log"
+  done
+  [[ -f "$OUT/workers/val_tune_${v}.json" ]]
+}
+worker fp32_vendor --score-torch-prep
+worker bf16_compile
 tar -czf /content/out/r4_spot.tgz -C /content/out r4
 echo "R4_SPOT_DONE"
