@@ -467,3 +467,25 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
     on single frames; the task metrics are the binding check (spec §3).
   - The Triton prep had one 263.7 ms outlier in 972 timed calls (p99 0.8 ms). It is
     reported as measured.
+- 2026-12-07 finding: `test_eval` record 2 (commit `f637e47`, L4) printed **H4 met**.
+  - `bf16_compile`: end-to-end p50 / p99 8.75 / 9.54 ms; misses of 10 ms 0.5%; 3.12×
+    faster than `bf16_eager` + PyTorch prep (29.75 ms). The latency is met by the budget.
+  - Accuracy passes against `fp32_vendor` in all three H4 cells.
+  - The `fp32_vendor` reference scores static F1 0.886, matching R2's record (0.8855).
+  - Every fingerprint is unchanged after its sweep.
+  - `int8_qdq_onnx` misses drift in every cell (0.37–0.40 mm); it is not selectable.
+  - **INT8 PTQ builds are not bit-stable across processes.** The fixed-frame top scores of
+    `int8_ptq` and `int8_ptq_mixed` differ from their `val_tune` builds by up to 0.007 and
+    0.020. Every other variant rebuilt bit-identically.
+  - The L4 session for run 4 and record 2 ran 08:35–10:55 and cost 6.3 units. R3 spend so
+    far is 17.8 units (balance 99.72 → 81.91).
+- 2026-12-07 deviation: the VM's `exec` channel stopped answering from about 10:00 to 10:50
+  while the job kept running.
+  - Likely cause: killing a local tail client does not stop its cell on the VM kernel, so
+    later `exec` calls queue behind it. A file download still worked.
+  - Record 2 was not affected.
+- 2026-12-07 decision: the A100 roofline runs each part in its own CUDA process (one prep
+  part with no model, then one part per variant) and merges them (`--stage roofline_merge`).
+  The L4 roofline in `artifacts/r3/` was timed in one process, with FP32 built first; its
+  times are kept and labelled (why: the in-process interference; the build order the job
+  used is the one that crashed in the diagnostic).

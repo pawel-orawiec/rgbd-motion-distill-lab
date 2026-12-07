@@ -12,7 +12,13 @@ SCENES="$(python3 -c 'import json; l=json.load(open("benchmarks/frozen/rgbd-eval
 [[ -f /content/out/fetch_log.json ]] || python3 -u benchmarks/colab/r0_fetch_data.py --scenes "${SCENES}"
 python3 -c "import onnxruntime" 2>/dev/null || bash benchmarks/colab/r3_install.sh
 python3 -m pip freeze > "$OUT/pip_freeze_a100.txt"
-python3 -u benchmarks/colab/r3_edge.py --stage roofline \
-  --variants fp32_vendor,fp32_eager,bf16_eager,bf16_compile,bf16_inductor,int8_ptq
+# One CUDA process per part: models built together in one process disturb each other
+# (spec R3 decision log, 2026-12-06/07).
+python3 -u benchmarks/colab/r3_edge.py --stage roofline --variants "" --part prep
+for v in fp32_vendor fp32_eager bf16_eager bf16_compile bf16_inductor int8_ptq; do
+  python3 -u benchmarks/colab/r3_edge.py --stage roofline --variants "$v" --part "$v" \
+    || echo "ROOFLINE_PART_FAILED $v"
+done
+python3 -u benchmarks/colab/r3_edge.py --stage roofline_merge
 tar -czf /content/out/r3_a100.tgz -C /content/out r3
 echo "R3_A100_DONE"

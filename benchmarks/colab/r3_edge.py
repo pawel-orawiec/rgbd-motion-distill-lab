@@ -1131,7 +1131,8 @@ def stage_roofline(args: argparse.Namespace) -> None:
     names = [n for n in args.variants.split(",") if n]
     variants, failed = build_all(names, ckpt, work, None)
     frames = frames_for(lock, stress, root, "val_tune", args.limit)
-    n_warm = min(MIN_WARMUP, len(frames))
+    # A debug limit keeps one warm-up frame so that the dry run times something.
+    n_warm = 1 if args.limit else min(MIN_WARMUP, len(frames))
     rec_t: dict[str, list[float]] = {}
     for i, (fr, entry) in enumerate(frames):
         depth_np = fr.depth()
@@ -1184,8 +1185,48 @@ def stage_roofline(args: argparse.Namespace) -> None:
             "debug_limit": args.limit,
         }
     )
-    name = f"roofline_{rec['provenance'].get('platform', 'unknown')}.json"
-    r0.write(out, name, rec)
+    platform = rec["provenance"].get("platform", "unknown")
+    part = f"_part_{args.part}" if args.part else ""
+    r0.write(out, f"roofline_{platform}{part}.json", rec)
+
+
+ROOF_ISOLATION = (
+    "one CUDA process per part (--stage roofline --part): the prep part times both prep "
+    "paths with no model loaded; each network part loads one variant (spec R3 decision log)"
+)
+
+
+def stage_roofline_merge(args: argparse.Namespace) -> None:
+    """Merge per-process roofline parts into ``roofline_<platform>.json``."""
+    out = Path(args.out)
+    parts = sorted(out.glob("roofline_*_part_*.json"))
+    if not parts:
+        raise SystemExit("no roofline parts to merge")
+    recs = {p: json.loads(p.read_text()) for p in parts}
+    platforms = {r["provenance"].get("platform", "unknown") for r in recs.values()}
+    if len(platforms) != 1:
+        raise SystemExit(f"roofline parts come from several platforms: {platforms}")
+    prep = [r for p, r in recs.items() if p.stem.endswith("_part_prep")]
+    if len(prep) != 1:
+        raise SystemExit("exactly one prep part is required")
+    merged = dict(prep[0])
+    timing = {k: v for k, v in prep[0]["timing"].items() if k.startswith("prep_")}
+    variants: dict[str, Any] = {}
+    failed: dict[str, str] = {}
+    for r in recs.values():
+        timing |= {k: v for k, v in r["timing"].items() if k.startswith("network_")}
+        variants |= r["variants"]
+        failed |= r["variants_failed"]
+    merged.update(
+        {
+            "timing": timing,
+            "variants": variants,
+            "variants_failed": failed,
+            "isolation": ROOF_ISOLATION,
+            "parts": [{"file": p.name, "sha256": sha256_file(p)} for p in parts],
+        }
+    )
+    r0.write(out, f"roofline_{platforms.pop()}.json", merged)
 
 
 # ----------------------------------------------------------------------------- vlm
@@ -1346,9 +1387,14 @@ def stage_vlm(args: argparse.Namespace) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", required=True, choices=["val", "test", "vlm", "roofline", "worker"])
+    ap.add_argument(
+        "--stage",
+        required=True,
+        choices=["val", "test", "vlm", "roofline", "roofline_merge", "worker"],
+    )
     ap.add_argument("--variant", default="", help="worker stage: the one variant to run")
     ap.add_argument("--split", default="val_tune", choices=["val_tune", "test_eval"])
+    ap.add_argument("--part", default="", help="roofline stage: write a per-process part file")
     ap.add_argument(
         "--record", type=int, default=1, choices=[1, 2], help="test stage: which test_eval record"
     )
@@ -1378,6 +1424,7 @@ def main() -> None:
         "test": stage_test,
         "vlm": stage_vlm,
         "roofline": stage_roofline,
+        "roofline_merge": stage_roofline_merge,
         "worker": stage_worker,
     }
     stages[args.stage](args)
