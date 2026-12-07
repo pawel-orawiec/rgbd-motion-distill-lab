@@ -117,3 +117,14 @@ def test_merge_workers(tmp_path: Path) -> None:
                 }
                 fh.write(json.dumps(part) + "\n")
     assert spot.merge_workers(tmp_path) == lines
+
+
+def test_latency_by_stage_is_diagnostic(tmp_path: Path) -> None:
+    ref = _reference(tmp_path)
+    lines = [_line(i, BASE) for i in range(N)]
+    out = spot.compare(ref, lines, run4_lines=lines)
+    lat = out["latency_by_stage"]
+    assert lat["spot"] == lat["run4"]
+    assert lat["spot"]["bf16_compile"]["e2e"]["p50"] > 9.4
+    assert lat["spot"]["fp32_vendor"]["e2e_over_10ms_fraction"] == 1.0
+    assert out["reproduced"]

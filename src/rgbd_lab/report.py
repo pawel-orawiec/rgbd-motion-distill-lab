@@ -31,6 +31,11 @@ SOURCES = {
     "r2": "artifacts/r2/r2_summary.json",
     "r3": "artifacts/r3/r3_summary.json",
 }
+# Read when present: the R4 L4 spot reproducibility check and its pre-session reference.
+OPTIONAL_SOURCES = {
+    "r4": "artifacts/r4/spot_check.json",
+    "r4ref": "artifacts/r4/spot_reference.json",
+}
 SPEEDS_MM_S = (100, 150, 200, 250)
 TAU = "t33.3"
 MODES = ("none", "frame", "per_row")
@@ -56,6 +61,8 @@ class Evidence:
     def __init__(self, repo: Path, sources: dict[str, str] | None = None) -> None:
         self.repo = repo
         self.files = dict(sources or SOURCES)
+        if sources is None:
+            self.files.update({k: r for k, r in OPTIONAL_SOURCES.items() if (repo / r).exists()})
         self.docs: dict[str, Any] = {}
         for key, rel in self.files.items():
             path = repo / rel
@@ -326,6 +333,45 @@ def hypotheses(ev: Evidence) -> dict[str, Any]:
     }
 
 
+def reproducibility(ev: Evidence) -> dict[str, Any] | None:
+    """R4 spot check against R3 val_tune run 4 (diagnostic numbers are copied, not judged)."""
+    if "r4" not in ev.docs or "r4ref" not in ev.docs:
+        return None
+    lat = ("latency_by_stage",)
+    variants = sorted(ev.get("r4", "e2e_p99"))
+    return {
+        "n_frames": ev.ref("r4", "n_frames"),
+        "conditions": ev.ref("r4ref", "conditions"),
+        "tolerances": ev.ref("r4ref", "tolerances"),
+        "reproduced": ev.ref("r4", "reproduced"),
+        "parts": ev.ref("r4", "parts"),
+        "kernel_check_passes": ev.ref("r4", "kernel_check", "passes"),
+        "drift_p95_mm": {c: ev.ref("r4", "drift", c, "spot") for c in ev.get("r4", "drift")},
+        "p99": {
+            var: {
+                k: ev.ref("r4", "e2e_p99", var, k) for k in ("run4", "spot", "rel_change", "passes")
+            }
+            for var in variants
+        },
+        "p50": {
+            var: {
+                run: ev.ref("r4", *lat, run, var, "e2e", "p50")
+                for run in ("run4", "spot")
+                if ev.has("r4", *lat, run, var, "e2e", "p50")
+            }
+            for var in variants
+        },
+        "over_10ms": {
+            var: {
+                run: ev.ref("r4", *lat, run, var, "e2e_over_10ms_fraction")
+                for run in ("run4", "spot")
+                if ev.has("r4", *lat, run, var, "e2e_over_10ms_fraction")
+            }
+            for var in variants
+        },
+    }
+
+
 def build_summary(repo: Path, sources: dict[str, str] | None = None) -> dict[str, Any]:
     ev = Evidence(repo, sources)
     figures = {name: build(ev) for name, build in FIGURE_BUILDERS.items()}
@@ -356,6 +402,7 @@ def build_summary(repo: Path, sources: dict[str, str] | None = None) -> dict[str
         "hypotheses": hypotheses(ev),
         "headline": headline,
         "figures": figures,
+        "reproducibility": reproducibility(ev),
         "sources": ev.source_list(),
     }
 
@@ -470,6 +517,54 @@ def _fig5_lines(d: dict[str, Any]) -> list[str]:
     return rows
 
 
+def _repro_lines(r: dict[str, Any] | None, selected: str, h4: dict[str, Any]) -> list[str]:
+    if r is None:
+        return []
+    tol = v(r["tolerances"])
+    yes = {True: "yes", False: "**no**"}
+    out = [
+        "## 6. Reproducibility on a second L4 VM (R4)",
+        "",
+        f"A new Colab L4 session re-ran `fp32_vendor` and `{selected}` on all"
+        f" {v(r['n_frames'])} `val_tune` frames in {len(v(r['conditions']))} cells, each variant"
+        " in its own CUDA process, and compared them with R3's run 4 using tolerances committed"
+        " before the session.",
+        "",
+        "| Variant | p50 run 4 / spot (ms) | p99 run 4 (ms) | p99 spot (ms) | change |"
+        f" within ±{_pct(tol['e2e_p99_rel'], 0)} | frames > 10 ms, run 4 / spot |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for var, p in r["p99"].items():
+        p50, o10 = r["p50"].get(var, {}), r["over_10ms"].get(var, {})
+        p50s = " / ".join(f"{v(p50[k]):.2f}" for k in ("run4", "spot") if k in p50) or "—"
+        o10s = " / ".join(_pct(v(o10[k])) for k in ("run4", "spot") if k in o10) or "—"
+        name = f"`{var}` (selected)" if var == selected else f"`{var}`"
+        out.append(
+            f"| {name} | {p50s} | {v(p['run4']):.2f} | {v(p['spot']):.2f} |"
+            f" {v(p['rel_change']) * 100:+.1f}% | {yes[bool(v(p['passes']))]} | {o10s} |"
+        )
+    parts = v(r["parts"])
+    drift = max(v(x) for x in r["drift_p95_mm"].values())
+    out += [
+        "",
+        f"- Mask F1 within ±{tol['f1_abs']} in every cell: {yes[bool(parts['f1'])]}.",
+        f"- `{selected}` vs. `fp32_vendor` drift p95 < {tol['drift_p95_mm_lt']} mm in every cell:"
+        f" {yes[bool(parts['drift'])]} (largest {drift:.3f} mm).",
+        "- Paired Triton vs. PyTorch pre-processing check (same network, frames and cells):"
+        f" {'passes' if v(r['kernel_check_passes']) else '**fails**'}.",
+        f"- Reproduced within every tolerance: {yes[bool(v(r['reproduced']))]}.",
+        "",
+        "Accuracy reproduces; latency moves between VMs, most at the tail. H4 is judged on test"
+        f" record {v(h4['record'])} (p99 {v(h4['p99_ms']):.2f} ms against"
+        f" {v(h4['limits'])['p99_ms_lt']:.1f} ms) and stays as recorded, but its margin is"
+        " smaller than the VM-to-VM p99 change measured here, so the 10 ms result should not be"
+        " assumed on"
+        " other hardware without measuring it there.",
+        "",
+    ]
+    return out
+
+
 def render_report(s: dict[str, Any]) -> str:
     h, hd, fg = s["hypotheses"], s["headline"], s["figures"]
     f1, f2, f3, f4 = (fg[n] for n in FIGURE_NAMES[:4])
@@ -560,6 +655,7 @@ def render_report(s: dict[str, Any]) -> str:
         "",
         *_fig5_lines(f5),
         "",
+        *_repro_lines(s.get("reproducibility"), v(hd["r3_selected"]), h["H4"]),
         "## Known limitations",
         "",
         "- RF-DETR predictors built in one CUDA process changed each other's outputs (ADR-0004 §4);"

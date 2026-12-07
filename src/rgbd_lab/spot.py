@@ -124,7 +124,34 @@ def kernel_check(lines: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     }
 
 
-def compare(reference: Mapping[str, Any], lines: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+STAGES = ("prep", "plane", "predict", "centroids", "e2e")
+
+
+def latency_by_stage(lines: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """p50/p95/p99 ms per variant and pipeline stage over every timed frame (diagnostic only)."""
+    out: dict[str, Any] = {}
+    for v in VARIANTS:
+        out[v] = {}
+        for st in STAGES:
+            t = [
+                float(ln["ms"][c][v][st])
+                for ln in lines
+                for c in CONDITIONS
+                if isinstance(ln["ms"][c][v].get(st), (int, float))
+            ]
+            if t:
+                a = np.asarray(t, dtype=np.float64)
+                out[v][st] = {f"p{q}": float(np.percentile(a, q)) for q in (50, 95, 99)}
+        e2e = np.asarray(_e2e(lines, v), dtype=np.float64)
+        out[v]["e2e_over_10ms_fraction"] = float(np.mean(e2e > 10.0))
+    return out
+
+
+def compare(
+    reference: Mapping[str, Any],
+    lines: Sequence[Mapping[str, Any]],
+    run4_lines: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
     frames = [ln["frame"] for ln in lines]
     if frames != reference["frames"]:
         raise ValueError("the spot run must cover exactly the reference frames, in order")
@@ -170,6 +197,11 @@ def compare(reference: Mapping[str, Any], lines: Sequence[Mapping[str, Any]]) ->
         "parts": parts,
         "reproduced": all(parts.values()),
         "kernel_check": kern,
+        "latency_by_stage": {
+            "note": "diagnostic, not part of the pass rule",
+            "spot": latency_by_stage(lines),
+            "run4": None if run4_lines is None else latency_by_stage(run4_lines),
+        },
     }
 
 
@@ -206,6 +238,7 @@ def main() -> None:
     r.add_argument("--run4", type=Path, required=True)
     c = sub.add_parser("compare")
     c.add_argument("--spot-dir", type=Path, required=True)
+    c.add_argument("--run4", type=Path, default=None, help="run-4 file, SHA-checked")
     args = ap.parse_args()
     repo = Path(__file__).resolve().parents[2]
     out = repo / "artifacts" / "r4"
@@ -215,7 +248,12 @@ def main() -> None:
         path = out / "spot_reference.json"
     else:
         ref = json.loads((out / "spot_reference.json").read_text())
-        rec = compare(ref, merge_workers(args.spot_dir))
+        run4 = None
+        if args.run4 is not None:
+            if sha256_file(args.run4) != ref["source_sha256"]:
+                raise ValueError("run-4 file does not match the reference SHA-256")
+            run4 = _lines(args.run4)
+        rec = compare(ref, merge_workers(args.spot_dir), run4)
         path = out / "spot_check.json"
     path.write_text(json.dumps(_nan_free(rec), indent=2, sort_keys=True) + "\n")
     print(f"wrote {path.relative_to(repo)}")

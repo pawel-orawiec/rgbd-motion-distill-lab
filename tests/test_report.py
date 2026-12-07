@@ -249,3 +249,46 @@ def test_svg_figures_are_deterministic(tmp_path: Path) -> None:
     b = report.render_figures(s["figures"], tmp_path / "b")
     assert [p.name for p in a] == [f"{n}.svg" for n in report.FIGURE_NAMES]
     assert all(x.read_bytes() == y.read_bytes() for x, y in zip(a, b, strict=True))
+
+
+def _spot(repo: Path) -> None:
+    conds = list(CELLS_R3)
+    ref = {
+        "conditions": conds,
+        "tolerances": {"f1_abs": 0.005, "drift_p95_mm_lt": 0.3, "e2e_p99_rel": 0.1},
+    }
+    lat = {
+        run: {
+            var: {"e2e": {"p50": p50}, "e2e_over_10ms_fraction": frac}
+            for var, p50, frac in (("bf16_compile", 8.7, 0.004), ("fp32_vendor", 10.3, 1.0))
+        }
+        for run in ("run4", "spot")
+    }
+    chk = {
+        "n_frames": 324,
+        "reproduced": False,
+        "parts": {"f1": True, "drift": True, "e2e_p99": False, "rule1_timed_frames": True},
+        "kernel_check": {"passes": True},
+        "drift": {c: {"spot": 0.05, "passes": True} for c in conds},
+        "e2e_p99": {
+            "bf16_compile": {"run4": 9.56, "spot": 10.48, "rel_change": 0.097, "passes": True},
+            "fp32_vendor": {"run4": 11.16, "spot": 12.37, "rel_change": 0.109, "passes": False},
+        },
+        "latency_by_stage": lat,
+    }
+    for rel, doc in ((report.OPTIONAL_SOURCES["r4"], chk), (report.OPTIONAL_SOURCES["r4ref"], ref)):
+        (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (repo / rel).write_text(json.dumps(doc))
+
+
+def test_reproducibility_section_when_spot_check_exists(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    assert build_summary(repo)["reproducibility"] is None
+    assert "## 6. Reproducibility" not in render_report(build_summary(repo))
+    _spot(repo)
+    s = build_summary(repo)
+    refs = _walk_refs(s["reproducibility"])
+    assert refs and all(r["source"].startswith("artifacts/r4/") for r in refs)
+    md = render_report(s)
+    assert "| `fp32_vendor` | 10.30 / 10.30 | 11.16 | 12.37 | +10.9% | **no** |" in md
+    assert "Reproduced within every tolerance: **no**." in md
