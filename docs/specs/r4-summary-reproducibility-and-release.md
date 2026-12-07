@@ -175,3 +175,9 @@ Code: `benchmarks/colab/r4_spot_job.sh` (GPU) and `rgbd_lab.spot` (CPU).
   BSL-1.0 AND ISC AND MIT AND Zlib`, not only BSD-3-Clause; `pillow` is recorded as HPND
   (MIT-CMU), which is outside the project's list. Both are permissive; they are listed for the
   owner's decision. PROVENANCE.md will be corrected under R4.
+- 2026-12-07 finding (provisional, draft brief rgbd-r4): the audit's own CPU test matched its
+  patterns: a made-up address, three made-up home folders and a `\n` before `+@` in the
+  source text. The test now assembles these at run time and the tree scans clean. Commit
+  `0c040fb` keeps the old literals in history; they are synthetic test inputs, not personal
+  data, and history is not rewritten (the brief forbids it). The audit record lists that commit
+  as a known fixture hit.

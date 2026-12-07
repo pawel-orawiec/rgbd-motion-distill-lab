@@ -19,13 +19,17 @@ def _meta(**fields: str | list[str]) -> Any:
 
 
 def test_scan_text_finds_private_patterns_and_skips_allowed() -> None:
+    # Synthetic inputs are assembled at run time, so this file itself scans clean.
     fake_token = "hf_" + "a" * 34
+    fake_mail = "jane.doe" + "@" + "mail.invalid"
+    home, mac = "/" + "home/alice/data", "/" + "Users/bob/x"
     text = (
         "Co-Authored-By: Bot <noreply@anthropic.com>\n"
         "author 1+someone@users.noreply.github.com\n"
-        "@pytest.fixture\n+@triton.jit\n"
-        "contact jane.doe@corp-mail.net\n"
-        "path /home/alice/data and /Users/bob/x\n"
+        "@pytest.fixture\n"
+        "+@triton.jit\n"
+        f"contact {fake_mail}\n"
+        f"path {home} and {mac}\n"
         f"token {fake_token}\n"
     )
     hits = scan_text(text)
@@ -53,7 +57,7 @@ def test_tree_and_history_scan(tmp_path: Path) -> None:
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "config", "user.email", "1+x@users.noreply.github.com")
     _git(tmp_path, "config", "user.name", "x")
-    (tmp_path / "a.md").write_text("see /home/carol/notes\n")
+    (tmp_path / "a.md").write_text("see /" + "home/carol/notes\n")
     _git(tmp_path, "add", "a.md")
     _git(tmp_path, "commit", "-q", "-m", "add")
     (tmp_path / "a.md").write_text("clean\n")
