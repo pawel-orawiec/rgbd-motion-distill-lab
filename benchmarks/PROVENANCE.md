@@ -83,8 +83,10 @@ No Ultralytics / YOLO code or weights are used anywhere in this repository.
 
 Corrected 2026-12-07 (R4 audit) from each installed wheel's declared licence metadata: the numpy and
 torch rows previously listed only their main licence. Zlib, BSL-1.0, ISC, 0BSD and pillow's MIT-CMU
-(HPND) are permissive but outside the project's list (Apache-2.0, MIT, BSD, CC-BY, CC0); they are
-listed for the owner's decision in the R4 spec.
+(HPND) are permissive but outside the project's list (Apache-2.0, MIT, BSD, CC-BY, CC0). The owner
+accepted them on 2026-12-07, together with typing-extensions (PSF-2.0), pathspec (MPL-2.0, used
+only through the type checker) and matplotlib's own licence (plots extra only). The audit
+record lists them under `licences.flagged`; none is copyleft or non-commercial.
 
 Exact versions resolved for the workstation are pinned in `uv.lock`. Colab artifacts record their
 runtime versions in each artifact's `provenance` block.

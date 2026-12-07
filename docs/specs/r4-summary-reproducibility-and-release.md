@@ -116,13 +116,13 @@ Code: `benchmarks/colab/r4_spot_job.sh` (GPU) and `rgbd_lab.spot` (CPU).
 
 ## 6. Checklist
 
-- [ ] Spec approved with the brief.
+- [x] Spec approved with the brief (owner, 2026-12-07).
 - [x] `rgbd_lab.report` generator, figures and CPU tests on synthetic evidence.
 - [x] Generated `summary.json`, `report.md`, figures committed (`4973f6e`, both roofline
   platforms).
 - [x] Fresh-clone record (`artifacts/r4/fresh_clone.json`, Python 3.12.3, 164 passed).
 - [ ] Spot-reference extraction committed before the L4 session (done); spot check run
-  (waits for the brief's approval: about 1 unit).
+  (approved 2026-12-07: about 1 unit).
 - [x] Licence and privacy audit records (`artifacts/r4/audit.json`); release checklist (§7).
 
 ## 7. Release checklist
@@ -134,13 +134,13 @@ them.
 |---|---|---|
 | `LICENSE` is Apache-2.0 | done | `artifacts/r4/audit.json` (`repository_licence_apache_2_0`) |
 | Datasets and checkpoints still permissive at their canonical pages | done, 2026-12-07 | decision log; `benchmarks/PROVENANCE.md` |
-| Library licences outside the project's list (numpy, torch bundled parts: Zlib, BSL-1.0, ISC, 0BSD; pillow MIT-CMU; typing-extensions PSF-2.0; pathspec MPL-2.0 via mypy, dev only; matplotlib's own PSF-style licence, plots extra only) | **owner decision** | `artifacts/r4/audit.json` (`licences.flagged`) |
+| Library licences outside the project's list (numpy, torch bundled parts: Zlib, BSL-1.0, ISC, 0BSD; pillow MIT-CMU; typing-extensions PSF-2.0; pathspec MPL-2.0 via mypy, dev only; matplotlib's own PSF-style licence, plots extra only) | accepted by the owner, 2026-12-07 | `artifacts/r4/audit.json` (`licences.flagged`); `benchmarks/PROVENANCE.md` |
 | No e-mail addresses, home paths, keys or tokens in the tree | done | `audit.json` (`privacy_tree`: 0 files) |
 | History: only reviewed synthetic test fixtures; every author and committer address is a no-reply form | done | `audit.json` (`privacy_history`: 0 unexplained, 0 disallowed addresses) |
 | Private names and terms (scanner kept outside the repository) | done, no real hits | outcome only; the term list never enters this repository |
 | Fresh clone installs, passes the gates and regenerates the report byte for byte | done | `artifacts/r4/fresh_clone.json` |
 | README states results, reproduction and data credit | done | `README.md` |
-| L4 spot reproducibility | waits for approval | §4; `artifacts/r4/spot_reference.json` |
+| L4 spot reproducibility | approved; run pending | §4; `artifacts/r4/spot_reference.json` |
 | Cumulative spend ≤ 330 units | done, ≈ 140–142 | §5 |
 
 ## Decision log
@@ -214,3 +214,7 @@ them.
   (2.1 mm, UCB95 ≤ 1.06 mm), not the later student's.
 - 2026-12-07 decision (provisional, draft brief rgbd-r4): release checklist added as §7; the
   flagged library licences are listed there for the owner and are not accepted by the agent.
+- 2026-12-07 decision (owner): brief `rgbd-r4` approved as drafted; the provisional R4 work
+  was re-checked against the approved text, which is unchanged, so it stands. The library
+  licences outside the project's list (numpy and torch bundled parts, pillow MIT-CMU,
+  typing-extensions PSF-2.0, pathspec MPL-2.0, matplotlib) are accepted.
