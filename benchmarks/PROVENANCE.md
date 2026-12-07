@@ -74,12 +74,17 @@ No Ultralytics / YOLO code or weights are used anywhere in this repository.
 
 | Library | Version | Licence |
 |---|---|---|
-| numpy | 2.5.5 | BSD-3-Clause |
+| numpy | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 (declared `License-Expression`; main code BSD-3-Clause, bundled parts under the others) |
 | scipy | 1.18.1 | BSD-3-Clause |
 | pillow | 13.0.0 | MIT-CMU (HPND) |
-| torch (CPU wheel) | 2.15.0+cpu | BSD-3-Clause |
+| torch (CPU wheel) | 2.15.0+cpu | Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib (declared `License-Expression`; main code BSD-3-Clause, bundled third-party parts under the others) |
 | huggingface_hub (Colab only) | Colab runtime version, logged per artifact | Apache-2.0 |
 | hydra-core, iopath (SAM 2 dependencies, Colab only) | Colab runtime version | MIT |
+
+Corrected 2026-12-07 (R4 audit) from each installed wheel's declared licence metadata: the numpy and
+torch rows previously listed only their main licence. Zlib, BSL-1.0, ISC, 0BSD and pillow's MIT-CMU
+(HPND) are permissive but outside the project's list (Apache-2.0, MIT, BSD, CC-BY, CC0); they are
+listed for the owner's decision in the R4 spec.
 
 Exact versions resolved for the workstation are pinned in `uv.lock`. Colab artifacts record their
 runtime versions in each artifact's `provenance` block.
