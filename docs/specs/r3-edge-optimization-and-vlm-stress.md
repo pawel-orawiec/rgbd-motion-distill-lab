@@ -450,3 +450,20 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   once, and the session was gone before the autostop. The launcher (outside git) now
   checks setup and stops the VM on a failed job. R3 spend so far ≈ 11.5 of 60 units
   (balance 99.72 → 88.19).
+- 2026-12-07 finding: `val_tune` run 4 (one CUDA process per variant, commit `f637e47`,
+  L4, ≈ 2.4 units) completed on its first attempt.
+  - Every worker's fingerprint was unchanged after its own sweep, so no model was disturbed.
+  - All ten selectable variants pass the limits against both references. The worst relative
+    F1 loss is 0.27% (`int8_ptq`); the worst drift p95 is 0.27 mm (`fp8_l4`).
+  - `int8_qdq_onnx` (the TensorRT accuracy record, not selectable) misses the drift limit,
+    at 0.35 mm.
+  - The rule selects `bf16_compile` again: end-to-end p50 / p99 8.66 / 9.56 ms, against
+    29.79 ms for `bf16_eager` + PyTorch prep (3.12×).
+  - Run 3's FP8-mixed NaN outputs and full-INT8 collapse do not recur in isolation. Both
+    were interference, so they stay withdrawn.
+  - The two FP32 paths now agree (relative F1 loss 0.15%, drift 0.013 mm).
+  - Order-free top-20 score parity against `fp32_eager` has a worst frame of 0.58 even for
+    `fp32_vendor` (mean logit error 0.058). Two-stage query selection can swap a proposal
+    on single frames; the task metrics are the binding check (spec §3).
+  - The Triton prep had one 263.7 ms outlier in 972 timed calls (p99 0.8 ms). It is
+    reported as measured.
