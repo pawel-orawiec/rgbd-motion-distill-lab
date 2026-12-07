@@ -108,6 +108,22 @@ Roofline on `val_tune`: both platforms. The L4 roofline was timed with every mod
 
 Count accuracy against ground truth: static 0.407, uncorrected 0.398, corrected 0.420.
 
+## 6. Reproducibility on a second L4 VM (R4)
+
+A new Colab L4 session re-ran `fp32_vendor` and `bf16_compile` on all 324 `val_tune` frames in 3 cells, each variant in its own CUDA process, and compared them with R3's run 4 using tolerances committed before the session.
+
+| Variant | p50 run 4 / spot (ms) | p99 run 4 (ms) | p99 spot (ms) | change | within ±10% | frames > 10 ms, run 4 / spot |
+|---|---|---|---|---|---|---|
+| `bf16_compile` (selected) | 8.66 / 8.91 | 9.56 | 10.48 | +9.7% | yes | 0.4% / 2.9% |
+| `fp32_vendor` | 10.30 / 10.85 | 11.16 | 12.37 | +10.9% | **no** | 93.2% / 100.0% |
+
+- Mask F1 within ±0.005 in every cell: yes.
+- `bf16_compile` vs. `fp32_vendor` drift p95 < 0.3 mm in every cell: yes (largest 0.058 mm).
+- Paired Triton vs. PyTorch pre-processing check (same network, frames and cells): passes.
+- Reproduced within every tolerance: **no**.
+
+Accuracy reproduces; latency moves between VMs, most at the tail. H4 is judged on test record 2 (p99 9.54 ms against 10.0 ms) and stays as recorded, but its margin is smaller than the VM-to-VM p99 change measured here, so the 10 ms result should not be assumed on other hardware without measuring it there.
+
 ## Known limitations
 
 - RF-DETR predictors built in one CUDA process changed each other's outputs (ADR-0004 §4); every R3 record used here runs one variant per process. The first `test_eval` record of R3 rested on a damaged reference and is kept only as history.
@@ -122,3 +138,5 @@ Count accuracy against ground truth: static 0.407, uncorrected 0.398, corrected 
 | `artifacts/r1/r1_summary.json` | `bfaa0251c408b5235f3860e2e832974d33b5fdf52bcf8aadda195e822e7b9c84` |
 | `artifacts/r2/r2_summary.json` | `6ec4a38126e78d14285dcb1c8cfb9984d240a977fbecdb55de87b8eb4b134793` |
 | `artifacts/r3/r3_summary.json` | `9856acaba0fd038efb146f5ef8f0507b69283db89a48aea4888ff939d92da92b` |
+| `artifacts/r4/spot_check.json` | `82ba08bb3a6b7fbd7b172539a1476fa8ec447b18418c595767fce4fe8bda1f8c` |
+| `artifacts/r4/spot_reference.json` | `18fb985eb86506e4916e92e0cf0b29c497633b1075b47c171808a98df1648c33` |

@@ -1,0 +1,72 @@
+{
+ "provenance": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "c49f7634ff7465f745307dddb618059fed863dc7",
+  "gpu_name": "NVIDIA L4",
+  "compute_capability": [
+   8,
+   9
+  ],
+  "gpu_total_memory_gib": 22.03,
+  "driver": "580.82.07",
+  "platform": "colab_l4_sm89"
+ },
+ "lock_file": "benchmarks/frozen/rgbd-eval-v1.lock.json",
+ "lock_file_sha256": "59cb3e26966272bb95d9f3c45810683ff10f46ab02f530fb7a41153da2d29a06",
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "split": "val_tune",
+ "stage": "worker",
+ "variant": "fp32_vendor",
+ "checkpoint_sha256": "c11740bca51d1092be111623bbfe45992210022c18c01c7baaddba119e496e17",
+ "info": {
+  "variant": "fp32_vendor",
+  "rfdetr_version": null,
+  "dtype": "torch.float32",
+  "compiled": true,
+  "backend": "cudagraph",
+  "build_seconds": 11.4
+ },
+ "device_path_check": {
+  "n_frame_conditions": 24,
+  "n_masks": 72,
+  "identical": true,
+  "uses_device_path": true
+ },
+ "device_path": true,
+ "fingerprint": {
+  "frame": "000002/000000",
+  "top_scores": [
+   0.9796296,
+   0.9785081,
+   0.9768309,
+   0.0871522,
+   0.0643612,
+   0.0543846,
+   0.0500076,
+   0.0494284,
+   0.0471753,
+   0.0468878,
+   0.0451317,
+   0.0436022,
+   0.0383848,
+   0.0315439,
+   0.0303571,
+   0.0291925,
+   0.0288418,
+   0.0264725,
+   0.0263431,
+   0.0255246
+  ],
+  "max_abs_change_after_sweep": 0.0
+ },
+ "parity_vs_fp32_eager": null,
+ "n_lines": 324,
+ "warmup_frames": 20,
+ "peak_vram_gib": 0.2231,
+ "sweep_file": "val_tune_fp32_vendor.jsonl",
+ "sweep_file_sha256": "ac9d92ba90bd17c4dec384248d769c5e7a893c81660a9ee80339295fec025b64"
+}

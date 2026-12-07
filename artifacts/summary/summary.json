@@ -1565,6 +1565,168 @@
     "source": "artifacts/r3/r3_summary.json",
     "value": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a"
   },
+  "reproducibility": {
+    "conditions": {
+      "pointer": "/conditions",
+      "source": "artifacts/r4/spot_reference.json",
+      "value": [
+        "v000/static",
+        "v200_t33.3/per_row",
+        "v250_t33.3/per_row"
+      ]
+    },
+    "drift_p95_mm": {
+      "v000/static": {
+        "pointer": "/drift/v000~1static/spot",
+        "source": "artifacts/r4/spot_check.json",
+        "value": 0.05801776421883622
+      },
+      "v200_t33.3/per_row": {
+        "pointer": "/drift/v200_t33.3~1per_row/spot",
+        "source": "artifacts/r4/spot_check.json",
+        "value": 0.05542980534903992
+      },
+      "v250_t33.3/per_row": {
+        "pointer": "/drift/v250_t33.3~1per_row/spot",
+        "source": "artifacts/r4/spot_check.json",
+        "value": 0.057137115325775714
+      }
+    },
+    "kernel_check_passes": {
+      "pointer": "/kernel_check/passes",
+      "source": "artifacts/r4/spot_check.json",
+      "value": true
+    },
+    "n_frames": {
+      "pointer": "/n_frames",
+      "source": "artifacts/r4/spot_check.json",
+      "value": 324
+    },
+    "over_10ms": {
+      "bf16_compile": {
+        "run4": {
+          "pointer": "/latency_by_stage/run4/bf16_compile/e2e_over_10ms_fraction",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 0.00411522633744856
+        },
+        "spot": {
+          "pointer": "/latency_by_stage/spot/bf16_compile/e2e_over_10ms_fraction",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 0.02880658436213992
+        }
+      },
+      "fp32_vendor": {
+        "run4": {
+          "pointer": "/latency_by_stage/run4/fp32_vendor/e2e_over_10ms_fraction",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 0.9320987654320988
+        },
+        "spot": {
+          "pointer": "/latency_by_stage/spot/fp32_vendor/e2e_over_10ms_fraction",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 1.0
+        }
+      }
+    },
+    "p50": {
+      "bf16_compile": {
+        "run4": {
+          "pointer": "/latency_by_stage/run4/bf16_compile/e2e/p50",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 8.664648000035413
+        },
+        "spot": {
+          "pointer": "/latency_by_stage/spot/bf16_compile/e2e/p50",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 8.90520650000326
+        }
+      },
+      "fp32_vendor": {
+        "run4": {
+          "pointer": "/latency_by_stage/run4/fp32_vendor/e2e/p50",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 10.297874499997306
+        },
+        "spot": {
+          "pointer": "/latency_by_stage/spot/fp32_vendor/e2e/p50",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 10.85049849999109
+        }
+      }
+    },
+    "p99": {
+      "bf16_compile": {
+        "passes": {
+          "pointer": "/e2e_p99/bf16_compile/passes",
+          "source": "artifacts/r4/spot_check.json",
+          "value": true
+        },
+        "rel_change": {
+          "pointer": "/e2e_p99/bf16_compile/rel_change",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 0.09698901125737058
+        },
+        "run4": {
+          "pointer": "/e2e_p99/bf16_compile/run4",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 9.555849760063209
+        },
+        "spot": {
+          "pointer": "/e2e_p99/bf16_compile/spot",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 10.482662180015723
+        }
+      },
+      "fp32_vendor": {
+        "passes": {
+          "pointer": "/e2e_p99/fp32_vendor/passes",
+          "source": "artifacts/r4/spot_check.json",
+          "value": false
+        },
+        "rel_change": {
+          "pointer": "/e2e_p99/fp32_vendor/rel_change",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 0.10871053522625473
+        },
+        "run4": {
+          "pointer": "/e2e_p99/fp32_vendor/run4",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 11.158344750003835
+        },
+        "spot": {
+          "pointer": "/e2e_p99/fp32_vendor/spot",
+          "source": "artifacts/r4/spot_check.json",
+          "value": 12.371374380015821
+        }
+      }
+    },
+    "parts": {
+      "pointer": "/parts",
+      "source": "artifacts/r4/spot_check.json",
+      "value": {
+        "drift": true,
+        "e2e_p99": false,
+        "f1": true,
+        "rule1_timed_frames": true
+      }
+    },
+    "reproduced": {
+      "pointer": "/reproduced",
+      "source": "artifacts/r4/spot_check.json",
+      "value": false
+    },
+    "tolerances": {
+      "pointer": "/tolerances",
+      "source": "artifacts/r4/spot_reference.json",
+      "value": {
+        "drift_p95_mm_lt": 0.3,
+        "e2e_p99_rel": 0.1,
+        "f1_abs": 0.005,
+        "kernel_drift_p95_mm_lt": 0.1,
+        "kernel_f1_abs": 0.005
+      }
+    }
+  },
   "schema": "rgbd-r4-summary/v1",
   "sources": [
     {
@@ -1582,6 +1744,14 @@
     {
       "file": "artifacts/r3/r3_summary.json",
       "sha256": "9856acaba0fd038efb146f5ef8f0507b69283db89a48aea4888ff939d92da92b"
+    },
+    {
+      "file": "artifacts/r4/spot_check.json",
+      "sha256": "82ba08bb3a6b7fbd7b172539a1476fa8ec447b18418c595767fce4fe8bda1f8c"
+    },
+    {
+      "file": "artifacts/r4/spot_reference.json",
+      "sha256": "18fb985eb86506e4916e92e0cf0b29c497633b1075b47c171808a98df1648c33"
     }
   ]
 }

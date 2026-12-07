@@ -108,7 +108,7 @@ Code: `benchmarks/colab/r4_spot_job.sh` (GPU) and `rgbd_lab.spot` (CPU).
   | R1 | 80 | ≤ 9.27 | `docs/IMPLEMENTATION_PLAN.md` decision log, 2026-12-05 |
   | R2 | 120 | ≈ 101.3 | `artifacts/r2/README.md` |
   | R3 | 60 | 19.57 | `artifacts/r3/README.md` (balance 99.72 → 80.15) |
-  | R4 | 20 | 0 so far | the L4 spot check (about 1) waits for the brief's approval |
+  | R4 | 20 | 0.23 | `artifacts/r4/README.md` (balance 79.35 → 79.12) |
   | **Total** | **330** | **≈ 140–142** | |
 
   R0 is a range because other Colab work drew on the same balance in parallel; the R0 spec's
@@ -121,8 +121,8 @@ Code: `benchmarks/colab/r4_spot_job.sh` (GPU) and `rgbd_lab.spot` (CPU).
 - [x] Generated `summary.json`, `report.md`, figures committed (`4973f6e`, both roofline
   platforms).
 - [x] Fresh-clone record (`artifacts/r4/fresh_clone.json`, Python 3.12.3, 164 passed).
-- [ ] Spot-reference extraction committed before the L4 session (done); spot check run
-  (approved 2026-12-07: about 1 unit).
+- [x] Spot-reference extraction committed before the L4 session; spot check run
+  (2026-12-07, 0.23 units): accuracy and kernel check reproduce, latency **missed**.
 - [x] Licence and privacy audit records (`artifacts/r4/audit.json`); release checklist (§7).
 
 ## 7. Release checklist
@@ -140,7 +140,7 @@ them.
 | Private names and terms (scanner kept outside the repository) | done, no real hits | outcome only; the term list never enters this repository |
 | Fresh clone installs, passes the gates and regenerates the report byte for byte | done | `artifacts/r4/fresh_clone.json` |
 | README states results, reproduction and data credit | done | `README.md` |
-| L4 spot reproducibility | approved; run pending | §4; `artifacts/r4/spot_reference.json` |
+| L4 spot reproducibility | run; accuracy reproduces, latency missed (fp32_vendor p99 +10.9%) | §4; `artifacts/r4/spot_reference.json` |
 | Cumulative spend ≤ 330 units | done, ≈ 140–142 | §5 |
 
 ## Decision log
@@ -223,3 +223,17 @@ them.
   frames ran both workers and merged them, and the comparison and the paired kernel check ran
   on the result (why: catch wiring errors before spending units). Colab balance before the
   session: 79.35.
+- 2026-12-07 finding: L4 spot check (`c49f763`, one session, 0.23 units, `pip freeze`
+  byte-identical to R3, same driver and torch). Accuracy reproduces exactly: F1 identical to
+  four decimals in all six variant-cell pairs, drift p95 ≤ 0.058 mm. The paired Triton vs.
+  PyTorch prep check passes in every cell (F1 difference CI includes 0, drift p95 ≈ 0.013 mm),
+  which closes R3's weaker kernel check. Latency **missed** its tolerance: `fp32_vendor` p99
+  11.16 → 12.37 ms (+10.9% against ±10%); `bf16_compile` 9.56 → 10.48 ms (+9.7%, inside the
+  tolerance but above 10 ms), with p50 only +3% and 2.9% of frames over 10 ms (0.4% in run 4).
+  The software is the same, so this is VM-to-VM variation on Colab L4. Not re-run to chase a
+  pass. H4's committed verdict stands, but the report states that its 0.46 ms margin is
+  smaller than this variation.
+- 2026-12-07 decision: `spot.compare` also records per-stage latency percentiles for both
+  runs, read from the SHA-checked run-4 file, as a diagnostic outside the pass rule. The
+  generator adds section 6 (reproducibility) when the R4 spot files exist (why: the latency
+  finding belongs in the public report with its sources, not only in a decision log).
