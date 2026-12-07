@@ -48,6 +48,7 @@ ALLOWED_LICENCES = (
 # History hits reviewed by hand: commit prefix -> what the matches are. Never personal data.
 KNOWN_HISTORY_HITS = {
     "0c040fb3783a": "synthetic inputs of tests/test_audit.py (made-up address and home folders)",
+    "c71dad8a1c86": "removal of the same synthetic inputs (the diff shows the deleted lines)",
 }
 COPYLEFT = re.compile(r"\b(a?gpl|lgpl)\b|general public", re.IGNORECASE)
 
