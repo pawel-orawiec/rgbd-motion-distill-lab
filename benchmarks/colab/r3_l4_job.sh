@@ -21,7 +21,7 @@ attempt() {
   done
   return 1
 }
-STAGE="${1:?val, test or order}"
+STAGE="${1:?val, test, test2 or order}"
 nvidia-smi --query-gpu=name,driver_version,memory.total,compute_cap --format=csv
 mkdir -p "$OUT" "$RUNS"
 [[ -f "$RUNS/student_motion_aware/checkpoint_best_total.pth" ]] || tar -xzf /content/r3_ckpt.tgz -C "$RUNS"
@@ -33,6 +33,11 @@ if [[ "$STAGE" == order ]]; then
   python3 -u benchmarks/colab/r3_order_check.py --out /content/out/r3_order
   tar -czf /content/out/r3_order.tgz -C /content/out r3_order
   echo "R3_ORDER_DONE"
+elif [[ "$STAGE" == test2 ]]; then
+  # The owner-approved second test_eval record (isolated variants), test record only.
+  attempt test --stage test --record 2
+  tar -czf /content/out/r3_test2.tgz -C /content/out r3
+  echo "R3_TEST2_DONE"
 elif [[ "$STAGE" == val ]]; then
   SCENES="$(python3 - <<'PY'
 import json

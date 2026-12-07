@@ -435,3 +435,18 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   thresholds are unchanged; runs 1–3 stay in `artifacts/r3/history/`. Timings are now
   measured with one model resident (why: process isolation removes the interference
   whatever its root cause, and it is the deployment shape: one model per process).
+- 2026-12-07 decision (owner): a second `test_eval` record is approved.
+  - It runs once, after `val_tune` run 4 has re-applied the unchanged selection rule.
+  - It uses the isolated pipeline (one process per variant) and a separate one-time guard
+    (`test_eval_marker_record2.json`).
+  - H4 is judged on record 2. Record 1 stays committed under `artifacts/r3/history/` as
+    evidence of the defect and is described in the report and ADR-0004.
+  - The VLM crop test and the L4 roofline of record 1 are kept and not rerun: neither uses
+    the FP32 reference, and the roofline times only the network forward pass (why: the
+    first record's H4 rests on a damaged reference; the owner chose to rescore rather than
+    report H4 as not determinable).
+- 2026-12-07 deviation: val run 4's first attempt (2026-12-06 15:14, ≈ 1–2 units including
+  idle time) never ran. VM setup did not complete (no `/content/repo`), the job failed at
+  once, and the session was gone before the autostop. The launcher (outside git) now
+  checks setup and stops the VM on a failed job. R3 spend so far ≈ 11.5 of 60 units
+  (balance 99.72 → 88.19).

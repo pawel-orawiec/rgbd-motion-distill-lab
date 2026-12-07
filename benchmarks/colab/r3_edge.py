@@ -597,6 +597,13 @@ def fingerprint(
 # (``--stage worker``); the parent stages only merge the per-variant sweeps.
 
 WORKER_DIR = "workers"
+TEST_RECORD_REASONS = {
+    1: None,
+    2: "owner-approved second test_eval record (2026-12-07): record 1 compared against an "
+    "FP32 reference damaged by building several variants in one CUDA process; record 2 runs "
+    "every variant in its own process; selection re-applied on val_tune run 4 with the same "
+    "rule and limits",
+}
 
 
 def _worker_files(out: Path, split: str, name: str) -> tuple[Path, Path]:
@@ -1024,8 +1031,14 @@ def stage_test(args: argparse.Namespace) -> None:
     marker = json.loads((out / "selection_marker.json").read_text())
     if marker["checkpoint_sha256"] != ck_sha:
         raise SystemExit("checkpoint differs from the selection marker")
+    guard: dict[str, str] = {ARM: ck_sha, "selected": marker["selected"]}
+    guard_file = "test_eval_marker.json"
+    if args.record > 1:
+        # Owner-approved further record (spec R3 decision log, 2026-12-07); its own guard.
+        guard |= {"record": str(args.record), "reason": str(TEST_RECORD_REASONS[args.record])}
+        guard_file = f"test_eval_marker_record{args.record}.json"
     if not args.limit:
-        one_time_guard(out / "test_eval_marker.json", {ARM: ck_sha, "selected": marker["selected"]})
+        one_time_guard(out / guard_file, guard)
     if "int8_qdq_onnx" in marker["variants"] and not (work / "calib.npy").exists():
         work.mkdir(parents=True, exist_ok=True)
         np.save(work / "calib.npy", calibration_batch(lock, root, dcfg))
@@ -1078,6 +1091,8 @@ def stage_test(args: argparse.Namespace) -> None:
     rec.update(
         {
             "stage": "test",
+            "record": args.record,
+            "record_reason": TEST_RECORD_REASONS.get(args.record),
             "pipeline": PIPELINE,
             "device_path_check": {n: i["device_path_check"] for n, i in infos.items()},
             "isolation": ISOLATION,
@@ -1334,6 +1349,9 @@ def main() -> None:
     ap.add_argument("--stage", required=True, choices=["val", "test", "vlm", "roofline", "worker"])
     ap.add_argument("--variant", default="", help="worker stage: the one variant to run")
     ap.add_argument("--split", default="val_tune", choices=["val_tune", "test_eval"])
+    ap.add_argument(
+        "--record", type=int, default=1, choices=[1, 2], help="test stage: which test_eval record"
+    )
     ap.add_argument("--root", default="/content/data/tless")
     ap.add_argument("--out", default="/content/out/r3")
     ap.add_argument("--work", default="/content/r3_work")
