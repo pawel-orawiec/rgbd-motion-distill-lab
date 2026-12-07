@@ -102,6 +102,18 @@ Code: `benchmarks/colab/r4_spot_job.sh` (GPU) and `rgbd_lab.spot` (CPU).
     text, plus the licence check below.
 - **Spend.** Cumulative CCU per gate from each gate's decision log and evidence README, ≤ 330.
 
+  | Gate | Cap | Spent | Source |
+  |---|---|---|---|
+  | R0 | 50 | ≈ 10–12 | `docs/IMPLEMENTATION_PLAN.md` decision log, 2026-12-04 (balance read at gate close) |
+  | R1 | 80 | ≤ 9.27 | `docs/IMPLEMENTATION_PLAN.md` decision log, 2026-12-05 |
+  | R2 | 120 | ≈ 101.3 | `artifacts/r2/README.md` |
+  | R3 | 60 | 19.57 | `artifacts/r3/README.md` (balance 99.72 → 80.15) |
+  | R4 | 20 | 0 so far | the L4 spot check (about 1) waits for the brief's approval |
+  | **Total** | **330** | **≈ 140–142** | |
+
+  R0 is a range because other Colab work drew on the same balance in parallel; the R0 spec's
+  decision log bounds it at 22.0 units even counting that work, so the total is at most 152.
+
 ## 6. Checklist
 
 - [ ] Spec approved with the brief.
