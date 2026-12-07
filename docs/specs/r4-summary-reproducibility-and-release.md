@@ -181,3 +181,9 @@ Code: `benchmarks/colab/r4_spot_job.sh` (GPU) and `rgbd_lab.spot` (CPU).
   `0c040fb` keeps the old literals in history; they are synthetic test inputs, not personal
   data, and history is not rewritten (the brief forbids it). The audit record lists that commit
   as a known fixture hit.
+- 2026-12-07 finding (provisional, draft brief rgbd-r4): the first fresh clone (at `257582b`)
+  passed every step: 164 tests passed, 1 skipped, and the summary and report came out
+  byte-identical. But it ran on Python 3.13.12, because the repository had no
+  `.python-version` and `uv` took the newest interpreter, while `AGENTS.md` names 3.12.
+  `.python-version` now pins 3.12, the lockfile is unchanged, and the recorded check is
+  re-run on 3.12. The 3.13 pass is kept here as evidence that the code also runs on 3.13.
