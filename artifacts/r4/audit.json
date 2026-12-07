@@ -1,0 +1,81 @@
+{
+  "git_commit": "5df6ff2150744613978345233cd5e8c7fd277599",
+  "licences": {
+    "allowed": {
+      "ast-serialize==0.13.1": "MIT",
+      "contourpy==1.4.0": "BSD-3-Clause",
+      "cycler==0.12.1": "Copyright (c) 2015, matplotlib project",
+      "filelock==4.3.2": "MIT",
+      "flatbuffers==25.12.19": "Apache 2.0",
+      "fonttools==4.69.1": "MIT",
+      "fsspec==2026.9.0": "BSD-3-Clause",
+      "iniconfig==2.3.1": "MIT",
+      "jinja2==3.1.6": "License :: OSI Approved :: BSD License",
+      "kiwisolver==1.5.1": "=========================",
+      "librt==0.17.0": "MIT",
+      "markupsafe==3.0.4": "BSD-3-Clause",
+      "ml-dtypes==0.7.0": "Apache-2.0",
+      "mpmath==1.3.0": "BSD",
+      "mypy-extensions==1.2.0": "MIT",
+      "mypy==2.4.1": "MIT",
+      "networkx==3.7": "BSD-3-Clause",
+      "onnx-ir==1.1.0": "Apache-2.0",
+      "onnx==1.23.2": "Apache-2.0",
+      "onnxruntime==1.32.0": "MIT License",
+      "onnxscript==0.7.2": "MIT License",
+      "packaging==26.4": "Apache-2.0 OR BSD-2-Clause",
+      "pillow==13.0.0": "MIT-CMU",
+      "pluggy==1.7.0": "MIT",
+      "protobuf==7.36.2": "3-Clause BSD License",
+      "pygments==2.21.0": "BSD-2-Clause",
+      "pyparsing==3.3.3": "MIT",
+      "pytest==9.2.0": "MIT",
+      "python-dateutil==4.0.0": "BSD-3-Clause",
+      "ruff==0.17.6": "MIT",
+      "scipy==1.18.1": "Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers.",
+      "setuptools==84.2.1": "MIT",
+      "sympy==1.14.0": "BSD",
+      "triton==3.9.0": "MIT",
+      "tzdata==2026.6": "Apache-2.0"
+    },
+    "flagged": {
+      "matplotlib==3.11.2": "License agreement for matplotlib versions 1.3.0 and later",
+      "numpy==2.5.5": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "pathspec==1.1.1": "License :: OSI Approved :: Mozilla Public License 2.0 (MPL 2.0)",
+      "torch==2.15.0+cpu": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib",
+      "typing-extensions==4.16.0": "PSF-2.0"
+    },
+    "n_checked": 40,
+    "not_installed_here": [
+      "exceptiongroup==1.3.2",
+      "six==1.17.0",
+      "tomli==2.5.0"
+    ],
+    "rule": "Apache-2.0, MIT, BSD, CC-BY, CC0 only; anything else is listed for the owner"
+  },
+  "privacy_history": {
+    "commits_with_hits": {
+      "0c040fb3783a": {
+        "email": 2,
+        "home_path": 3
+      },
+      "c71dad8a1c86": {
+        "email": 2,
+        "home_path": 3
+      }
+    },
+    "known_hits": {
+      "0c040fb3783a": "synthetic inputs of tests/test_audit.py (made-up address and home folders)",
+      "c71dad8a1c86": "removal of the same synthetic inputs (the diff shows the deleted lines)"
+    },
+    "n_commits": 77,
+    "n_disallowed_author_addresses": 0,
+    "unexplained_hits": []
+  },
+  "privacy_tree": {
+    "files_with_hits": {},
+    "n_files": 218
+  },
+  "repository_licence_apache_2_0": true,
+  "schema": "rgbd-r4-audit/v1"
+}
