@@ -77,7 +77,7 @@ All GPU compute runs on **Google Colab** (`colab --auth=adc --config /tmp/rgbd-m
 - [ ] `docs/adr/0001-dataset-physics-and-baselines.md` and `benchmarks/PROVENANCE.md` committed with verified permissive licences.
 - [ ] Frozen scene-disjoint manifests (`benchmarks/frozen/rgbd-eval-v1.lock.json`) committed; all CPU tests (`ruff`, `mypy`, `pytest` including analytic physics + split-leakage + 3D centroid bootstrap CI + platform guards) pass with `CUDA_VISIBLE_DEVICES=""`.
 - [ ] Clean static `test_eval` results for Depth-Geometric Baseline and Teacher Oracle committed in `artifacts/r0/` with Rule-1 timing & VRAM.
-- [ ] Total `R0` Colab spend logged and `≤ 50 CCU`; project Colab sessions stopped.
+- [x] Total `R0` Colab spend logged and `≤ 50 CCU`; project Colab sessions stopped.
 
 ---
 
@@ -152,11 +152,11 @@ All GPU compute runs on **Google Colab** (`colab --auth=adc --config /tmp/rgbd-m
    - Using a strictly permissive 2B–4B VLM candidate (e.g., **`Qwen3-VL-2B-Instruct`** or **`Gemma 4 E2B`**, verified Apache-2.0 from model card), run a focused ablation on cropped object ROIs extracted from `test_eval` (`static clean` vs. `uncompensated moving 200 mm/s` vs. `compensated moving 200 mm/s`): measure exact semantic classification / attribute / OCR degradation caused by rolling-shutter skew & motion blur and how much our geometric compensation recovers!
 
 **Exit Criteria (`R3`):**
-- [ ] Before/after profiling breakdown, quantization matrix (`BF16`/`FP8`/`INT8` + `torch.compile`), ONNX parity check, and `L4` vs. `A100` roofline committed in `artifacts/r3/`.
-- [ ] Fused OpenAI Triton RGB-D unwarp/prep kernel committed, unit-tested to `≤ 1e-3` parity, and benchmarked with Rule-1 timing.
-- [ ] System 2 VLM ROI-crop motion-stress results committed in `artifacts/r3/`.
-- [ ] Target checked honestly: `p99 < 10.0 ms` (`bs=1` on `L4`, or ≥ 2.5× speedup vs. eager), `< 1.5%` relative mask F1 loss, `< 0.3 mm` centroid drift vs. `BF16` (or honest `missed` root-cause report).
-- [ ] `docs/adr/0004-edge-optimization-and-vlm-stress.md` committed; `R3` spend `≤ 60 CCU`; project Colab sessions stopped.
+- [x] Before/after profiling breakdown, quantization matrix (`BF16`/`FP8`/`INT8` + `torch.compile`), ONNX parity check, and `L4` vs. `A100` roofline committed in `artifacts/r3/`.
+- [x] Fused OpenAI Triton RGB-D unwarp/prep kernel committed, unit-tested to `≤ 1e-3` parity, and benchmarked with Rule-1 timing.
+- [x] System 2 VLM ROI-crop motion-stress results committed in `artifacts/r3/`.
+- [x] Target checked honestly: `p99 < 10.0 ms` (`bs=1` on `L4`, or ≥ 2.5× speedup vs. eager), `< 1.5%` relative mask F1 loss, `< 0.3 mm` centroid drift vs. `BF16` (or honest `missed` root-cause report).
+- [x] `docs/adr/0004-edge-optimization-and-vlm-stress.md` committed; `R3` spend `≤ 60 CCU`; project Colab sessions stopped.
 
 ---
 
@@ -199,3 +199,4 @@ All GPU compute runs on **Google Colab** (`colab --auth=adc --config /tmp/rgbd-m
 - 2026-12-05 decision: Gate R1 closed on `colab_l4_sm89` (≤ 9.27 CCU). H1 is falsified under its pre-registered rule: compensation restores motion-only p95 UCB95 to ≤ 1.06 mm in every cell, but uncompensated motion stays under 3 mm at 100 mm/s with a 16.7 ms offset, and the GT floor is above 3 mm even when static. The R2 student is RF-DETR-Seg (ADR-0002). Details in `docs/specs/r1-motion-stress-and-compensation.md` and `artifacts/r1/`.
 - 2026-12-05 decision (owner): Plan Brief `rgbd-r2` approved as drafted (cap 120 CCU); the provisional R2 work (commits `9d39ffc`…`9377e1e`) was re-checked against the approved text, which is unchanged, so it stands. H1 keeps its falsified verdict as the R1 gate result; the per-speed restatement ("correction keeps motion-only p95 under 3 mm at all speeds; uncompensated error exceeds 3 mm from 100 mm/s at the 33.3 ms offset and from 150 mm/s at 16.7 ms") is carried as a finding in the final report, not as a new hypothesis.
 - 2026-12-06 decision: Gate R2 closed (≈ 101.3 CCU of 120; sessions stopped). H2 supported under its pre-registered rule (touching F1 0.851 vs. 0.665); its "≤ 3.0 mm centroid p95" wording missed (16.7 mm vs GT; Teacher-label floor). H3 falsified under its pre-registered rule (F1 +0.027 with CI > 0, centroid vs GT not better); without correction the motion-aware student's motion-only p95 is ≤ 3.45 mm vs. up to 13.5 mm. R3 optimises `student_motion_aware` (ADR-0003). Details in `docs/specs/r2-distillation-and-motion-training.md` and `artifacts/r2/`.
+- 2026-12-07 decision: Gate R3 closed (19.57 CCU of 60; sessions stopped). H4 met on the owner-approved `test_eval` record 2: `bf16_compile` + fused Triton prep, end-to-end p99 9.54 ms on `colab_l4_sm89` (3.12× vs. FP32 eager), every accuracy cell within limits. Variants built in one CUDA process changed each other's outputs, so every variant runs in its own process; record 1 is kept as evidence. The Triton kernel takes 0.69 ms p50 on both L4 and A100 (launch/latency bound). Per-row correction raises the VLM's crop count agreement from 0.725 to 0.887. Details in `docs/specs/r3-edge-optimization-and-vlm-stress.md` and ADR-0004. Cumulative spend R0–R3 ≈ 140–142 of 330 CCU.
