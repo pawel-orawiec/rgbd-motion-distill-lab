@@ -1,0 +1,229 @@
+{
+ "provenance": {
+  "python": "3.13.16",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "machine": "x86_64",
+  "colab_vm": true,
+  "git_commit": "fa2e3de73e7f257d0ecc39f50f4f6370890fc074",
+  "gpu_name": "NVIDIA A100-SXM4-40GB",
+  "compute_capability": [
+   8,
+   0
+  ],
+  "gpu_total_memory_gib": 39.49,
+  "driver": "580.82.07",
+  "platform": "colab_a100_sm80"
+ },
+ "lock_file": "benchmarks/frozen/rgbd-eval-v1.lock.json",
+ "lock_file_sha256": "59cb3e26966272bb95d9f3c45810683ff10f46ab02f530fb7a41153da2d29a06",
+ "lock_content_sha256": "c36cd39637573d6c003445cc3cc78c0cb4767911669e6502df5582da59db849a",
+ "split": "val_tune",
+ "stage": "roofline",
+ "condition": "v250_t33.3/per_row",
+ "checkpoint_sha256": "c11740bca51d1092be111623bbfe45992210022c18c01c7baaddba119e496e17",
+ "variants": {
+  "bf16_compile": {
+   "variant": "bf16_compile",
+   "rfdetr_version": null,
+   "dtype": "torch.bfloat16",
+   "compiled": true,
+   "backend": "cudagraph",
+   "build_seconds": 9.7
+  },
+  "bf16_eager": {
+   "variant": "bf16_eager",
+   "rfdetr_version": null,
+   "dtype": "torch.bfloat16",
+   "compiled": false,
+   "backend": "eager",
+   "build_seconds": 0.4
+  },
+  "bf16_inductor": {
+   "variant": "bf16_inductor",
+   "rfdetr_version": null,
+   "dtype": "torch.bfloat16",
+   "compiled": true,
+   "backend": "inductor",
+   "build_seconds": 39.7
+  },
+  "fp32_eager": {
+   "variant": "fp32_eager",
+   "rfdetr_version": null,
+   "dtype": "torch.float32",
+   "compiled": false,
+   "backend": "eager",
+   "build_seconds": 0.4
+  },
+  "fp32_vendor": {
+   "variant": "fp32_vendor",
+   "rfdetr_version": null,
+   "dtype": "torch.float32",
+   "compiled": true,
+   "backend": "cudagraph",
+   "build_seconds": 11.9
+  },
+  "int8_ptq": {
+   "variant": "int8_ptq",
+   "rfdetr_version": null,
+   "quant": {
+    "torchao": "0.10.0",
+    "config": "Int8DynamicActivationInt8WeightConfig",
+    "granularity": "NoneType",
+    "n_linear_quantized": 150,
+    "n_linear_total": 178,
+    "kept_bf16_heads": []
+   },
+   "dtype": "torch.bfloat16 + quantized linear",
+   "compiled": true,
+   "backend": "inductor reduce-overhead",
+   "build_seconds": 374.6
+  }
+ },
+ "variants_failed": {},
+ "timing": {
+  "prep_torch": {
+   "n_timed": 304,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 3.1511461282868716,
+   "p50_ms": 3.120101499973771,
+   "p95_ms": 3.2964106500060093,
+   "p99_ms": 3.942216699998081,
+   "max_ms": 4.176401999984591,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 0.0,
+   "peak_vram_gib": null
+  },
+  "prep_triton": {
+   "n_timed": 304,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 0.6928791381604071,
+   "p50_ms": 0.6854540000063025,
+   "p95_ms": 0.7420359000093412,
+   "p99_ms": 0.8074194099469878,
+   "max_ms": 1.1777230000120653,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 0.0,
+   "peak_vram_gib": null
+  },
+  "network_bf16_compile": {
+   "n_timed": 304,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 2.5241148618450002,
+   "p50_ms": 2.402376500072023,
+   "p95_ms": 2.799327350010117,
+   "p99_ms": 2.8242676199579364,
+   "max_ms": 2.851509000038277,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 0.0,
+   "peak_vram_gib": null
+  },
+  "network_bf16_eager": {
+   "n_timed": 304,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 18.400400812501253,
+   "p50_ms": 18.206065500010027,
+   "p95_ms": 19.587862849976997,
+   "p99_ms": 22.127402209978285,
+   "max_ms": 23.10651800002006,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 1.0,
+   "peak_vram_gib": null
+  },
+  "network_bf16_inductor": {
+   "n_timed": 304,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 3.762945523023943,
+   "p50_ms": 3.77116799995747,
+   "p95_ms": 4.011430900010282,
+   "p99_ms": 4.062098610024805,
+   "max_ms": 4.24471300004825,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 0.0,
+   "peak_vram_gib": null
+  },
+  "network_fp32_eager": {
+   "n_timed": 304,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 18.332772786184954,
+   "p50_ms": 18.25806649998185,
+   "p95_ms": 18.937493250021475,
+   "p99_ms": 20.831374190017865,
+   "max_ms": 23.13640900001701,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 1.0,
+   "peak_vram_gib": null
+  },
+  "network_fp32_vendor": {
+   "n_timed": 304,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 3.8809519309215395,
+   "p50_ms": 3.761013000001867,
+   "p95_ms": 4.219091300009836,
+   "p99_ms": 4.28780037001161,
+   "max_ms": 4.295781999985593,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 0.0,
+   "peak_vram_gib": null
+  },
+  "network_int8_ptq": {
+   "n_timed": 304,
+   "n_warmup": 20,
+   "rule1_compliant": true,
+   "mean_ms": 6.173307983542256,
+   "p50_ms": 6.113325000058012,
+   "p95_ms": 6.60375849997763,
+   "p99_ms": 6.74644042988234,
+   "max_ms": 6.9789450000143916,
+   "miss_rate_33ms": 0.0,
+   "miss_rate_10ms": 0.0,
+   "peak_vram_gib": null
+  }
+ },
+ "kernel_bandwidth": {
+  "bytes_per_pixel_min": 11,
+  "frame_px": 388800,
+  "achieved_gb_s_at_p50": 6.239368360182706
+ },
+ "n_frames": 324,
+ "warmup_frames": 20,
+ "debug_limit": 0,
+ "isolation": "one CUDA process per part (--stage roofline --part): the prep part times both prep paths with no model loaded; each network part loads one variant (spec R3 decision log)",
+ "parts": [
+  {
+   "file": "roofline_colab_a100_sm80_part_bf16_compile.json",
+   "sha256": "0d1525275579686dc7432eb26ca304ca07d83ea50518b4a2a9cdb803b9d43559"
+  },
+  {
+   "file": "roofline_colab_a100_sm80_part_bf16_eager.json",
+   "sha256": "69da24d2ad2f71b25796bce6c8d909afda4e28ed3152bee67b0b506d30eb62e7"
+  },
+  {
+   "file": "roofline_colab_a100_sm80_part_bf16_inductor.json",
+   "sha256": "1a24e88d54a38bf5ff5854a4604da2291dd04dafa83a5c600771b284501bd0ae"
+  },
+  {
+   "file": "roofline_colab_a100_sm80_part_fp32_eager.json",
+   "sha256": "fa224f8bbe928cc1bfd8a6e06d06fa70dce745b0b29ed2998d22f6d2956ac012"
+  },
+  {
+   "file": "roofline_colab_a100_sm80_part_fp32_vendor.json",
+   "sha256": "71cd75a7450d6fbfc07487bf7e0f374e12d9452c0317eb13b5e72454f8b1cf68"
+  },
+  {
+   "file": "roofline_colab_a100_sm80_part_int8_ptq.json",
+   "sha256": "4b7ece9980d73d310431341fc971db89e109a832a2714ec51422a912446772cb"
+  },
+  {
+   "file": "roofline_colab_a100_sm80_part_prep.json",
+   "sha256": "88f4e89134cbdc540ea9595e35167711963e18fc5ec6d342aa5702938fb9c4d2"
+  }
+ ]
+}

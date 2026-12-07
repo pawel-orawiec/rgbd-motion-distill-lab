@@ -34,9 +34,28 @@ shows every run.
 
 Stage columns are p50 ms.
 
-## 2. H4: H4_VERDICT
+## 2. H4: met
 
-H4_SECTION
+Judged on `test_eval` record 2: 756 frames, every variant in its own process, selection
+unchanged from `val_tune` run 4.
+
+| Check (pre-registered) | Result | Passes |
+|---|---|---|
+| End-to-end p99 < 10.0 ms at batch 1 on L4 | 9.54 ms (p50 8.75, max 11.3; misses of 10 ms 0.5%) | yes |
+| or ≥ 2.5× over `bf16_eager` + PyTorch prep | 3.12× (29.75 ms) | yes |
+| Static: rel. F1 loss < 1.5%, drift p95 < 0.3 mm vs `fp32_vendor` | 0.05%; 0.056 mm (UCB95 0.069) | yes |
+| `v200_t33.3`, per-row | 0.07%; 0.054 mm (UCB95 0.067) | yes |
+| `v250_t33.3`, per-row | −0.09%; 0.058 mm (UCB95 0.072) | yes |
+
+The latency is met by the budget, so the speed-up criterion is not needed.
+
+**The margin is small.** p99 is 0.46 ms under the budget on `test_eval`, and 0.44 ms on
+`val_tune` (9.56 ms). The max is above 10 ms. A busier device or a slower plane fit would
+break it; §7 names the cheapest margin.
+
+Centroid error against GT does not change measurably: the paired p95 differences against
+`fp32_vendor` are −0.07, +0.11 and −0.27 mm, and each CI includes 0. The FP32 reference
+itself scores static F1 0.886, which reproduces R2's record for this checkpoint (0.8855).
 
 ## 3. The precision and compiler matrix
 
@@ -73,6 +92,13 @@ worst drift p95 is 0.27 mm (`fp8_l4`).
    0.58 on the worst of 64 frames, even for `fp32_vendor`. The mean logit error is 0.058. A
    two-stage DETR picks its proposals by score, so a small change can swap one proposal on
    one frame. The task metrics are the binding check (spec §3), and they agree.
+5. **INT8 PTQ builds are not bit-stable.** Rebuilt for the test record, `int8_ptq` and
+   `int8_ptq_mixed` gave fixed-frame top scores up to 0.007 and 0.020 away from their
+   `val_tune` builds. Every other variant, the ONNX graphs included, rebuilt bit-identically.
+   An INT8 engine for the edge should be built once and pinned by hash, not rebuilt at
+   start-up.
+6. **`test_eval` agrees with `val_tune`.** Every variant except `int8_qdq_onnx` stays
+   within the limits on `test_eval` too (worst drift 0.28 mm, `fp8_l4`, static).
 
 ## 4. Finding: models built in one CUDA process corrupt each other
 
@@ -134,7 +160,15 @@ host path 9.3 ms, against a network of 3.7 ms.
 The roofline shows the kernel moves ≥ 11 B/px × 388,800 px in 0.69 ms on L4. That is
 6.2 GB/s, about 2% of the L4's 300 GB/s. The kernel is bound by launch and latency, not by
 memory bandwidth, so more fusion (plane fit or centroids) would gain more than a
-bandwidth-tuned kernel. ROOFLINE_A100
+bandwidth-tuned kernel.
+
+On A100 (`roofline_colab_a100_sm80.json`, same frames, one CUDA process per part) the kernel
+takes the same 0.69 ms p50 (6.2 GB/s), although the A100's HBM2e peak is about five times the
+L4's; the PyTorch path is also unchanged (3.12 vs. 3.18 ms). Run time that does not follow peak
+bandwidth confirms the launch-and-latency reading. The batch-1 networks behave the same way:
+`bf16_compile` 2.40 ms p50 on A100 vs. 2.46 ms on L4, `fp32_vendor` 3.76 vs. 4.57 ms, and
+`int8_ptq` is slower on A100 (6.11 vs. 5.43 ms). At this frame size neither platform's
+bandwidth or tensor throughput is the limit; the bigger GPU buys almost nothing for System 1.
 
 ## 6. VLM crop stress (System 2)
 

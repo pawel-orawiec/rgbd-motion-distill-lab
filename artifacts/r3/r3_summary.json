@@ -2073,6 +2073,124 @@
  ],
  "roofline": [
   {
+   "platform": "colab_a100_sm80",
+   "gpu_name": "NVIDIA A100-SXM4-40GB",
+   "condition": "v250_t33.3/per_row",
+   "n_frames": 324,
+   "timing": {
+    "prep_torch": {
+     "n_timed": 304,
+     "n_warmup": 20,
+     "rule1_compliant": true,
+     "mean_ms": 3.1511461282868716,
+     "p50_ms": 3.120101499973771,
+     "p95_ms": 3.2964106500060093,
+     "p99_ms": 3.942216699998081,
+     "max_ms": 4.176401999984591,
+     "miss_rate_33ms": 0.0,
+     "miss_rate_10ms": 0.0,
+     "peak_vram_gib": null
+    },
+    "prep_triton": {
+     "n_timed": 304,
+     "n_warmup": 20,
+     "rule1_compliant": true,
+     "mean_ms": 0.6928791381604071,
+     "p50_ms": 0.6854540000063025,
+     "p95_ms": 0.7420359000093412,
+     "p99_ms": 0.8074194099469878,
+     "max_ms": 1.1777230000120653,
+     "miss_rate_33ms": 0.0,
+     "miss_rate_10ms": 0.0,
+     "peak_vram_gib": null
+    },
+    "network_bf16_compile": {
+     "n_timed": 304,
+     "n_warmup": 20,
+     "rule1_compliant": true,
+     "mean_ms": 2.5241148618450002,
+     "p50_ms": 2.402376500072023,
+     "p95_ms": 2.799327350010117,
+     "p99_ms": 2.8242676199579364,
+     "max_ms": 2.851509000038277,
+     "miss_rate_33ms": 0.0,
+     "miss_rate_10ms": 0.0,
+     "peak_vram_gib": null
+    },
+    "network_bf16_eager": {
+     "n_timed": 304,
+     "n_warmup": 20,
+     "rule1_compliant": true,
+     "mean_ms": 18.400400812501253,
+     "p50_ms": 18.206065500010027,
+     "p95_ms": 19.587862849976997,
+     "p99_ms": 22.127402209978285,
+     "max_ms": 23.10651800002006,
+     "miss_rate_33ms": 0.0,
+     "miss_rate_10ms": 1.0,
+     "peak_vram_gib": null
+    },
+    "network_bf16_inductor": {
+     "n_timed": 304,
+     "n_warmup": 20,
+     "rule1_compliant": true,
+     "mean_ms": 3.762945523023943,
+     "p50_ms": 3.77116799995747,
+     "p95_ms": 4.011430900010282,
+     "p99_ms": 4.062098610024805,
+     "max_ms": 4.24471300004825,
+     "miss_rate_33ms": 0.0,
+     "miss_rate_10ms": 0.0,
+     "peak_vram_gib": null
+    },
+    "network_fp32_eager": {
+     "n_timed": 304,
+     "n_warmup": 20,
+     "rule1_compliant": true,
+     "mean_ms": 18.332772786184954,
+     "p50_ms": 18.25806649998185,
+     "p95_ms": 18.937493250021475,
+     "p99_ms": 20.831374190017865,
+     "max_ms": 23.13640900001701,
+     "miss_rate_33ms": 0.0,
+     "miss_rate_10ms": 1.0,
+     "peak_vram_gib": null
+    },
+    "network_fp32_vendor": {
+     "n_timed": 304,
+     "n_warmup": 20,
+     "rule1_compliant": true,
+     "mean_ms": 3.8809519309215395,
+     "p50_ms": 3.761013000001867,
+     "p95_ms": 4.219091300009836,
+     "p99_ms": 4.28780037001161,
+     "max_ms": 4.295781999985593,
+     "miss_rate_33ms": 0.0,
+     "miss_rate_10ms": 0.0,
+     "peak_vram_gib": null
+    },
+    "network_int8_ptq": {
+     "n_timed": 304,
+     "n_warmup": 20,
+     "rule1_compliant": true,
+     "mean_ms": 6.173307983542256,
+     "p50_ms": 6.113325000058012,
+     "p95_ms": 6.60375849997763,
+     "p99_ms": 6.74644042988234,
+     "max_ms": 6.9789450000143916,
+     "miss_rate_33ms": 0.0,
+     "miss_rate_10ms": 0.0,
+     "peak_vram_gib": null
+    }
+   },
+   "kernel_bandwidth": {
+    "bytes_per_pixel_min": 11,
+    "frame_px": 388800,
+    "achieved_gb_s_at_p50": 6.239368360182706
+   },
+   "variants_failed": {}
+  },
+  {
    "platform": "colab_l4_sm89",
    "gpu_name": "NVIDIA L4",
    "condition": "v250_t33.3/per_row",
@@ -2419,6 +2537,10 @@
   {
    "file": "artifacts/r3/history/test_record1_variants_test.json",
    "sha256": "d9c5e773ec30a25267e784b717bd115c73e5a3dba72a2a574914cd860ba497a9"
+  },
+  {
+   "file": "artifacts/r3/roofline_colab_a100_sm80.json",
+   "sha256": "c96524091c48fec61062a129e3e42d6b7883ecd057a90843331c35f571258de5"
   },
   {
    "file": "artifacts/r3/roofline_colab_l4_sm89.json",

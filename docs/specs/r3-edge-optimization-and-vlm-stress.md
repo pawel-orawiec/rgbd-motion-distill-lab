@@ -209,9 +209,9 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
       on the frozen checkpoint itself (2 `val_tune` frames; FP8 refused off SM 8.9 as intended).
 - [x] Selection and H4 code with synthetic-evidence tests (`rgbd_lab.edge.selection`).
 - [x] VLM crop sampler, question set and scorer (`rgbd_lab.edge.vlm`); CPU tests without a model.
-- [ ] L4 job (profiling, kernel, variants on `val_tune`, freeze, `test_eval` record, VLM).
-- [ ] A100 roofline job.
-- [ ] Summary generator, ADR-0004, evidence README.
+- [x] L4 job (profiling, kernel, variants on `val_tune`, freeze, `test_eval` record, VLM).
+- [x] A100 roofline job.
+- [x] Summary generator, ADR-0004, evidence README.
 
 ## Decision log
 
@@ -489,3 +489,8 @@ versions, `git_commit`, checkpoint SHA-256, manifest SHA-256s and CCU spent.
   The L4 roofline in `artifacts/r3/` was timed in one process, with FP32 built first; its
   times are kept and labelled (why: the in-process interference; the build order the job
   used is the one that crashed in the diagnostic).
+- 2026-12-07 finding: A100 roofline done (`roofline_colab_a100_sm80.json`, code `fa2e3de`,
+  1.76 units after 14 allocation tries). Kernel 0.69 ms p50 on both platforms, networks within
+  ±20% of L4, `int8_ptq` slower on A100: the batch-1 pipeline is launch/latency bound on both.
+  R3 total 19.57 of 60 units. The allocation guard was changed to count from allocation, not
+  from launch (why: a fixed-time guard would have killed a late-allocated job).

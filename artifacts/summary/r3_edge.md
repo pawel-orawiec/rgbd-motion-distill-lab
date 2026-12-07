@@ -157,18 +157,19 @@ Fingerprint stability (largest change of the fixed-frame top-20 scores over the 
 
 ## Roofline timing (`val_tune`, `v250_t33.3/per_row`, network forward only)
 
-| Segment | `colab_l4_sm89` p50 / p99 ms |
-|---|---|
-| `network_bf16_compile` | 2.46 / 2.51 |
-| `network_bf16_eager` | 17.89 / 19.21 |
-| `network_bf16_inductor` | 3.72 / 3.86 |
-| `network_fp32_eager` | 18.84 / 20.21 |
-| `network_fp32_vendor` | 4.57 / 4.91 |
-| `network_fp8_l4` | 5.80 / 6.03 |
-| `network_int8_ptq` | 5.43 / 5.66 |
-| `prep_torch` | 3.18 / 3.42 |
-| `prep_triton` | 0.69 / 0.75 |
+| Segment | `colab_a100_sm80` p50 / p99 ms | `colab_l4_sm89` p50 / p99 ms |
+|---|---|---|
+| `network_bf16_compile` | 2.40 / 2.82 | 2.46 / 2.51 |
+| `network_bf16_eager` | 18.21 / 22.13 | 17.89 / 19.21 |
+| `network_bf16_inductor` | 3.77 / 4.06 | 3.72 / 3.86 |
+| `network_fp32_eager` | 18.26 / 20.83 | 18.84 / 20.21 |
+| `network_fp32_vendor` | 3.76 / 4.29 | 4.57 / 4.91 |
+| `network_fp8_l4` | — | 5.80 / 6.03 |
+| `network_int8_ptq` | 6.11 / 6.75 | 5.43 / 5.66 |
+| `prep_torch` | 3.12 / 3.94 | 3.18 / 3.42 |
+| `prep_triton` | 0.69 / 0.81 | 0.69 / 0.75 |
 
+- `colab_a100_sm80` (NVIDIA A100-SXM4-40GB): Triton prep moves ≥ 11 B/px × 388800 px; 6.2 GB/s at p50
 - `colab_l4_sm89` (NVIDIA L4): Triton prep moves ≥ 11 B/px × 388800 px; 6.2 GB/s at p50
 
 ## VLM crop test on `colab_l4_sm89` (`test_eval`, cell `v200_t33.3`)
@@ -197,5 +198,6 @@ Sources:
 - `artifacts/r3/kernel_parity.json` (sha256 `6721da1245957ea5…`)
 - `artifacts/r3/variants_test.json` (sha256 `1d7573d59e5f71d5…`)
 - `artifacts/r3/history/test_record1_variants_test.json` (sha256 `d9c5e773ec30a252…`)
+- `artifacts/r3/roofline_colab_a100_sm80.json` (sha256 `c96524091c48fec6…`)
 - `artifacts/r3/roofline_colab_l4_sm89.json` (sha256 `01b95df99265ed3a…`)
 - `artifacts/r3/vlm_crops.json` (sha256 `35d7b21cbf3b2589…`)
