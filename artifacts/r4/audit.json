@@ -1,5 +1,5 @@
 {
-  "git_commit": "5df6ff2150744613978345233cd5e8c7fd277599",
+  "git_commit": "89043addb30b8c0918d50be3f0d013ea3f9fb3ef",
   "licences": {
     "allowed": {
       "ast-serialize==0.13.1": "MIT",
@@ -68,13 +68,13 @@
       "0c040fb3783a": "synthetic inputs of tests/test_audit.py (made-up address and home folders)",
       "c71dad8a1c86": "removal of the same synthetic inputs (the diff shows the deleted lines)"
     },
-    "n_commits": 77,
+    "n_commits": 86,
     "n_disallowed_author_addresses": 0,
     "unexplained_hits": []
   },
   "privacy_tree": {
     "files_with_hits": {},
-    "n_files": 218
+    "n_files": 226
   },
   "repository_licence_apache_2_0": true,
   "schema": "rgbd-r4-audit/v1"
