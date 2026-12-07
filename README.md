@@ -2,7 +2,30 @@
 
 Offline **3D RGB-D Perception Distillation, Global-Shutter Depth vs. Rolling-Shutter RGB Stress Testing, and Edge-Ready Quantization Lab** running 100% on cloud GPUs (**Google Colab A100** and **L4**, zero local GPU contention).
 
-**Status:** Gates `R0`–`R2` complete (2026-12-06). `R0`: frozen T-LESS benchmark, tested motion physics, static baselines ([`artifacts/r0/`](artifacts/r0/README.md)). `R1`: motion stress and per-row compensation ([`artifacts/r1/`](artifacts/r1/README.md), [ADR-0002](docs/adr/0002-motion-stress-and-compensation.md)). `R2`: RF-DETR-Seg Nano RGB + height students distilled from SAM 2.1; H2 supported, H3 falsified, `student_motion_aware` goes to `R3` ([`artifacts/r2/`](artifacts/r2/README.md), [ADR-0003](docs/adr/0003-distillation-and-motion-training.md)). See [`docs/roadmap.md`](docs/roadmap.md) and [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
+**Status:** Gates `R0`–`R3` complete (2026-12-07); `R4` (cross-gate report, reproducibility, release audit) in progress. Full results: [`artifacts/summary/report.md`](artifacts/summary/report.md), generated from the committed evidence, with every number traced to its source file in [`summary.json`](artifacts/summary/summary.json).
+
+## Results in brief
+
+All numbers are on the frozen, scene-disjoint T-LESS `test_eval` split unless noted.
+
+| Hypothesis | Verdict | Key evidence |
+|---|---|---|
+| H1: uncorrected conveyor motion pushes the 3D centroid p95 past 3.0 mm, and per-row rolling-shutter correction brings it back | **falsified** by its pre-registered rule | uncorrected motion-only p95 stays at 2.1 mm at 100 mm/s (16.7 ms offset), under the budget; per-row correction brings every moving cell to p95 UCB95 ≤ 1.06 mm ([R1](artifacts/r1/README.md), [ADR-0002](docs/adr/0002-motion-stress-and-compensation.md)) |
+| H2: a distilled student closes the depth baseline's clutter gap | **supported** | touching-object F1@0.5 0.851 vs. 0.665 for the depth baseline; the 3.0 mm centroid target is **missed** (16.7 mm p95 against ground truth, set by label quality) ([R2](artifacts/r2/README.md)) |
+| H3: motion-aware training beats static training under uncorrected motion | **falsified** by its pre-registered rule | F1 +0.027, centroid not better ([ADR-0003](docs/adr/0003-distillation-and-motion-training.md)) |
+| H4: the optimised pipeline meets 10 ms p99 at batch 1 within the accuracy limits | **met** | BF16 + `torch.compile` with CUDA graphs and a fused Triton pre-processing kernel: 9.54 ms p99 end to end on an L4, 3.12× faster than FP32 eager, every accuracy cell within limits ([R3](artifacts/r3/README.md), [ADR-0004](docs/adr/0004-edge-optimization-and-vlm-stress.md)) |
+
+Other findings: student models built in one CUDA process changed each other's outputs, so every variant is measured in its own process; the fused kernel takes 0.69 ms on both L4 and A100 (launch-bound, not bandwidth-bound); per-row correction raises an edge VLM's crop object-count agreement from 0.725 to 0.887 at 200 mm/s.
+
+## Reproduce (CPU only)
+
+```bash
+uv sync
+CUDA_VISIBLE_DEVICES="" uv run pytest
+CUDA_VISIBLE_DEVICES="" uv run --extra plots python -m rgbd_lab.report   # regenerates artifacts/summary/
+```
+
+GPU runs use Google Colab; the job scripts are in `benchmarks/colab/` and every artifact records its platform, versions, commit and checkpoint hashes. A fresh-clone check is recorded in [`artifacts/r4/fresh_clone.json`](artifacts/r4/fresh_clone.json).
 
 ## Motivation
 
@@ -36,6 +59,10 @@ All GPU execution runs on **Google Colab** via `colab --auth=adc` (zero local GP
 | `src/` | Sensor motion-physics simulator, depth-geometric baseline, teacher/student pipelines, 3D centroid & mask evaluators, fused Triton kernels, ONNX export/parity |
 | `tests/` | CPU-only unit tests (split integrity, analytic rolling-shutter physics, 3D centroid & bootstrap CI math, platform guards) |
 | `artifacts/` | Generated, versioned JSON evidence, speed-sweep curves, Pareto plots, and summary report |
+
+## Data credit
+
+Built on **T-LESS** (CC BY 4.0): Hodaň et al., *T-LESS: An RGB-D Dataset for 6D Pose Estimation of Texture-less Objects*, WACV 2017, obtained through the BOP benchmark. Models used: SAM 2.1 Hiera-L, RF-DETR-Seg Nano, Qwen3-VL-2B-Instruct (all Apache-2.0); see [`benchmarks/PROVENANCE.md`](benchmarks/PROVENANCE.md).
 
 ## Licence
 
