@@ -68,3 +68,4 @@ def test_tree_and_history_scan(tmp_path: Path) -> None:
     assert hist["n_commits"] == 2
     assert hist["n_disallowed_author_addresses"] == 0
     assert sum(h.get("home_path", 0) for h in hist["commits_with_hits"].values()) == 2
+    assert len(hist["unexplained_hits"]) == 2 and hist["known_hits"] == {}  # add + removal diff

@@ -45,6 +45,10 @@ ALLOWED_LICENCES = (
     ("cc-by", "CC-BY"),
     ("cc0", "CC0"),
 )
+# History hits reviewed by hand: commit prefix -> what the matches are. Never personal data.
+KNOWN_HISTORY_HITS = {
+    "0c040fb3783a": "synthetic inputs of tests/test_audit.py (made-up address and home folders)",
+}
 COPYLEFT = re.compile(r"\b(a?gpl|lgpl)\b|general public", re.IGNORECASE)
 
 
@@ -92,6 +96,8 @@ def scan_history(repo: Path) -> dict[str, Any]:
         "n_commits": len(set(_git(repo, "rev-list", "--all").split())),
         "n_disallowed_author_addresses": len(bad_addr),
         "commits_with_hits": by_commit,
+        "known_hits": {c: KNOWN_HISTORY_HITS[c] for c in by_commit if c in KNOWN_HISTORY_HITS},
+        "unexplained_hits": sorted(c for c in by_commit if c not in KNOWN_HISTORY_HITS),
     }
 
 
@@ -175,7 +181,8 @@ def main() -> None:
     tree, hist, lic = rec["privacy_tree"], rec["privacy_history"], rec["licences"]
     print(
         f"tree: {len(tree['files_with_hits'])} files with hits of {tree['n_files']}; "
-        f"history: {len(hist['commits_with_hits'])} commits with hits, "
+        f"history: {len(hist['commits_with_hits'])} commits with hits "
+        f"({len(hist['unexplained_hits'])} unexplained), "
         f"{hist['n_disallowed_author_addresses']} disallowed addresses; "
         f"licences: {lic['n_checked']} checked, {len(lic['flagged'])} flagged, "
         f"{len(lic['not_installed_here'])} not installed"
