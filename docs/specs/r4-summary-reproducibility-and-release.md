@@ -91,11 +91,12 @@ versions, every command's exit code and the test count.
   - `LICENSE` is Apache-2.0.
 - **Privacy.**
   - **What is scanned:** the working tree and `git log -p` of the full history.
-  - **Patterns:** e-mail addresses other than the GitHub no-reply form, absolute home
-    paths, host names, tokens and keys, and a list of private terms kept outside the
-    repository and passed in at run time, so the list itself is never committed.
-  - **Output:** `artifacts/r4/privacy_scan.json` holds counts and file paths, never the
-    matched private text.
+  - **Patterns in this repository** (`uv run python -m rgbd_lab.audit`): e-mail addresses
+    other than no-reply forms, absolute home paths, private keys and common token formats.
+  - **Private names and terms:** a separate scanner whose term list is kept outside this
+    repository, so the list is never committed; only its outcome is reported here.
+  - **Output:** `artifacts/r4/audit.json` holds counts and file paths, never the matched
+    text, plus the licence check below.
 - **Spend.** Cumulative CCU per gate from each gate's decision log and evidence README, ≤ 330.
 
 ## 6. Checklist
@@ -105,7 +106,7 @@ versions, every command's exit code and the test count.
 - [ ] Generated `summary.json`, `report.md`, figures committed.
 - [ ] Fresh-clone record.
 - [ ] Spot-reference extraction committed before the L4 session; spot check run.
-- [ ] Licence and privacy audit records; release checklist.
+- [ ] Licence and privacy audit records; release checklist. (`rgbd_lab.audit` written.)
 
 ## Decision log
 
@@ -126,3 +127,16 @@ versions, every command's exit code and the test count.
   0.83–0.90, not the data's 0.884–0.889, so noise-level F1 differences between variants do not
   look like real gaps; the four FP8/INT8 PTQ points share one label because they lie within
   0.5 ms of each other.
+- 2026-12-07 finding (provisional, draft brief rgbd-r4): first audit pass at `f694e26`. No
+  hits in 195 tracked files or in any commit's diff or message; every author and committer
+  address is the GitHub no-reply form. Licence metadata of 40 installed lockfile packages: 5
+  carry terms outside the project's list and are listed for the owner (`torch`: Apache-2.0 plus
+  BSL-1.0, ISC, Zlib and an LLVM exception; `numpy`: BSD plus Zlib and 0BSD; `matplotlib`: its
+  PSF-style licence; `typing-extensions`: PSF-2.0; `pathspec`, a lint/type-check tool
+  dependency: MPL-2.0). All are permissive or weak copyleft used unmodified; none is GPL, AGPL
+  or non-commercial.
+- 2026-12-07 finding (provisional, draft brief rgbd-r4): the out-of-repository private-term scan
+  at `f694e26` (65 commits, full history) found no employer, contract, client or credential
+  term. Its only hits are false positives: a number pattern matching float digits and test
+  constants, and a workspace pattern matching this repository's own privacy rule in `AGENTS.md`
+  and the plan's audit item. The scan is rerun at the final R4 head.
