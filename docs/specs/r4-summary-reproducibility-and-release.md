@@ -151,3 +151,15 @@ Code: `benchmarks/colab/r4_spot_job.sh` (GPU) and `rgbd_lab.spot` (CPU).
   `fp32_vendor`, not `bf16_compile`. Both spot workers then keep run 4's exact configuration;
   `bf16_compile` did not time the PyTorch path in run 4, and adding it would change what is
   being reproduced.
+- 2026-12-07 finding (provisional, draft brief rgbd-r4): canonical pages re-checked
+  2026-12-07. T-LESS is CC BY 4.0 (BOP datasets page and the Hugging Face card); SAM 2.1
+  Hiera-L, Qwen3-VL-2B-Instruct and EfficientViT-SAM are Apache-2.0 (Hugging Face cards);
+  RF-DETR-Seg, every size, is Apache-2.0 for weights and code (README licence table; the
+  separate platform licence covers only some detection sizes, not Seg). Nothing has changed
+  since PROVENANCE.md was written.
+- 2026-12-07 finding (provisional, draft brief rgbd-r4): two library rows in PROVENANCE.md
+  understate their licences. The installed `torch` wheel declares
+  `Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND
+  BSL-1.0 AND ISC AND MIT AND Zlib`, not only BSD-3-Clause; `pillow` is recorded as HPND
+  (MIT-CMU), which is outside the project's list. Both are permissive; they are listed for the
+  owner's decision. PROVENANCE.md will be corrected under R4.
