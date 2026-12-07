@@ -1,0 +1,151 @@
+{
+  "prep": {
+    "prep_r2_path": {
+      "p50_ms": {
+        "pointer": "/kernel/prep_timing/prep_r2_path/p50_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 9.333868999959805
+      },
+      "p99_ms": {
+        "pointer": "/kernel/prep_timing/prep_r2_path/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 23.563740279994356
+      }
+    },
+    "prep_torch": {
+      "p50_ms": {
+        "pointer": "/kernel/prep_timing/prep_torch/p50_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 3.1538804999797776
+      },
+      "p99_ms": {
+        "pointer": "/kernel/prep_timing/prep_torch/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 3.692175370030099
+      }
+    },
+    "prep_triton": {
+      "p50_ms": {
+        "pointer": "/kernel/prep_timing/prep_triton/p50_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.6243855000036547
+      },
+      "p99_ms": {
+        "pointer": "/kernel/prep_timing/prep_triton/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.7716446000318908
+      }
+    }
+  },
+  "prep_platform": {
+    "pointer": "/kernel/platform",
+    "source": "artifacts/r3/r3_summary.json",
+    "value": "colab_l4_sm89"
+  },
+  "roofline": {
+    "colab_a100_sm80": {
+      "gpu_name": {
+        "pointer": "/roofline/0/gpu_name",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": "NVIDIA A100-SXM4-40GB"
+      },
+      "kernel_gb_s_at_p50": {
+        "pointer": "/roofline/0/kernel_bandwidth/achieved_gb_s_at_p50",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 6.239368360182706
+      },
+      "network_p50_ms": {
+        "bf16_compile": {
+          "pointer": "/roofline/0/timing/network_bf16_compile/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 2.402376500072023
+        },
+        "bf16_eager": {
+          "pointer": "/roofline/0/timing/network_bf16_eager/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 18.206065500010027
+        },
+        "bf16_inductor": {
+          "pointer": "/roofline/0/timing/network_bf16_inductor/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 3.77116799995747
+        },
+        "fp32_eager": {
+          "pointer": "/roofline/0/timing/network_fp32_eager/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 18.25806649998185
+        },
+        "fp32_vendor": {
+          "pointer": "/roofline/0/timing/network_fp32_vendor/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 3.761013000001867
+        },
+        "int8_ptq": {
+          "pointer": "/roofline/0/timing/network_int8_ptq/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 6.113325000058012
+        }
+      },
+      "prep_triton_p50_ms": {
+        "pointer": "/roofline/0/timing/prep_triton/p50_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.6854540000063025
+      }
+    },
+    "colab_l4_sm89": {
+      "gpu_name": {
+        "pointer": "/roofline/1/gpu_name",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": "NVIDIA L4"
+      },
+      "kernel_gb_s_at_p50": {
+        "pointer": "/roofline/1/kernel_bandwidth/achieved_gb_s_at_p50",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 6.22229335598158
+      },
+      "network_p50_ms": {
+        "bf16_compile": {
+          "pointer": "/roofline/1/timing/network_bf16_compile/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 2.4594599999545608
+        },
+        "bf16_eager": {
+          "pointer": "/roofline/1/timing/network_bf16_eager/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 17.885184500300966
+        },
+        "bf16_inductor": {
+          "pointer": "/roofline/1/timing/network_bf16_inductor/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 3.7170799996602
+        },
+        "fp32_eager": {
+          "pointer": "/roofline/1/timing/network_fp32_eager/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 18.840535000890668
+        },
+        "fp32_vendor": {
+          "pointer": "/roofline/1/timing/network_fp32_vendor/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 4.571704499539919
+        },
+        "fp8_l4": {
+          "pointer": "/roofline/1/timing/network_fp8_l4/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 5.795731999569398
+        },
+        "int8_ptq": {
+          "pointer": "/roofline/1/timing/network_int8_ptq/p50_ms",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": 5.434804999822518
+        }
+      },
+      "prep_triton_p50_ms": {
+        "pointer": "/roofline/1/timing/prep_triton/p50_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.6873349993838929
+      }
+    }
+  },
+  "title": "Fused Triton pre-processing and network-only time per platform (val_tune)"
+}

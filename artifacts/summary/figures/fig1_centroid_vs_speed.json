@@ -1,0 +1,358 @@
+{
+  "arm": "student_motion_aware",
+  "budget_mm": 3.0,
+  "motion_only": {
+    "frame": [
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/frame/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 0.9949565207694444
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/frame/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.1076776659764018
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/frame/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.3700343024866957
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/frame/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.4892925371065153
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/frame/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.5817615326367176
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/frame/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.636420269399121
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/frame/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.7338946067066647
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/frame/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.80998328501033
+        }
+      }
+    ],
+    "none": [
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/none/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.6056086405791892
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/none/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.958648828635718
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/none/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 2.1149368458304942
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/none/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 2.510552887835198
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/none/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 2.549567861755942
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/none/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 3.0344363484218726
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/none/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 3.4498165221882138
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/none/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 4.273013901268423
+        }
+      }
+    ],
+    "per_row": [
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/per_row/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 0.8167970401698916
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/per_row/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 0.9108901638067108
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/per_row/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 0.9989197551051573
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/per_row/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.0968305699798264
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/per_row/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.085288143242543
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/per_row/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.1976381971684291
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/per_row/motion_only/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.1716282645944778
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/per_row/motion_only/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 1.2624227980575369
+        }
+      }
+    ]
+  },
+  "speeds_motion_mm_s": [
+    100,
+    150,
+    200,
+    250
+  ],
+  "speeds_vs_gt_mm_s": [
+    0,
+    100,
+    150,
+    200,
+    250
+  ],
+  "title": "Centroid p95 against belt speed, deployed student, tau_dc = 33.3 ms (test_eval)",
+  "vs_gt": {
+    "frame": [
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/static/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.11306727102541
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/static/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.96396135923391
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/frame/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.03279813668926
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/frame/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.3734700074618
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/frame/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.718022876322166
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/frame/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 24.004015011617494
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/frame/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.75336446199272
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/frame/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.721533406744477
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/frame/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.427913087422205
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/frame/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.81529705735279
+        }
+      }
+    ],
+    "none": [
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/static/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.11306727102541
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/static/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.96396135923391
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/none/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 17.273447713754422
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/none/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 22.76728062324009
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/none/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.420136468682518
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/none/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 22.84626916485698
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/none/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.675691544926785
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/none/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.23720333632196
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/none/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.95109399802248
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/none/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.32145594597307
+        }
+      }
+    ],
+    "per_row": [
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/static/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.11306727102541
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/static/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.96396135923391
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/per_row/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.042596551650394
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v100_t33.3/per_row/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.900411683606457
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/per_row/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.54814804836517
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v150_t33.3/per_row/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.926280848412933
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/per_row/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.33467599180103
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v200_t33.3/per_row/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.81495683656948
+        }
+      },
+      {
+        "p95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/per_row/centroid_vs_gt/p95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 18.60795562631018
+        },
+        "ucb95_mm": {
+          "pointer": "/test_eval/arms/student_motion_aware/cells/v250_t33.3/per_row/centroid_vs_gt/p95_ucb95_mm",
+          "source": "artifacts/r2/r2_summary.json",
+          "value": 23.88810825139518
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,460 @@
+{
+  "baseline_p99_ms": {
+    "pointer": "/test_eval/timing_e2e/bf16_eager+torch_prep/p99_ms",
+    "source": "artifacts/r3/r3_summary.json",
+    "value": 29.751497290071715
+  },
+  "budget_ms": {
+    "pointer": "/test_eval/h4/limits/p99_ms_lt",
+    "source": "artifacts/r3/r3_summary.json",
+    "value": 10.0
+  },
+  "frame_period_ms": 33.3,
+  "platform": {
+    "pointer": "/test_eval/platform",
+    "source": "artifacts/r3/r3_summary.json",
+    "value": "colab_l4_sm89"
+  },
+  "points": {
+    "bf16_compile": {
+      "p99_ms": {
+        "pointer": "/test_eval/timing_e2e/bf16_compile/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 9.535466539482513
+      },
+      "passes": {
+        "v000/static": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_compile/v000~1static/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_compile/v200_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_compile/v200_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_compile/v250_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_compile/v250_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        }
+      },
+      "static_f1": {
+        "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_compile/v000~1static/f1",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.8852527357998958
+      }
+    },
+    "bf16_eager": {
+      "p99_ms": {
+        "pointer": "/test_eval/timing_e2e/bf16_eager/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 26.410443949953336
+      },
+      "passes": {
+        "v000/static": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_eager/v000~1static/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_eager/v200_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_eager/v200_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_eager/v250_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_eager/v250_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        }
+      },
+      "static_f1": {
+        "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_eager/v000~1static/f1",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.8848598520370949
+      }
+    },
+    "bf16_inductor": {
+      "p99_ms": {
+        "pointer": "/test_eval/timing_e2e/bf16_inductor/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 10.822831039722587
+      },
+      "passes": {
+        "v000/static": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_inductor/v000~1static/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_inductor/v200_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_inductor/v200_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_inductor/v250_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_inductor/v250_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        }
+      },
+      "static_f1": {
+        "pointer": "/test_eval/accuracy_vs_fp32_vendor/bf16_inductor/v000~1static/f1",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.8848118419681017
+      }
+    },
+    "fp32_eager": {
+      "p99_ms": {
+        "pointer": "/test_eval/timing_e2e/fp32_eager/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 28.086267730031977
+      },
+      "passes": {
+        "v000/static": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_eager/v000~1static/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_eager/v200_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_eager/v200_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_eager/v250_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_eager/v250_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        }
+      },
+      "static_f1": {
+        "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_eager/v000~1static/f1",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.8862212943632568
+      }
+    },
+    "fp32_vendor": {
+      "p99_ms": {
+        "pointer": "/test_eval/timing_e2e/fp32_vendor/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 11.725069980566332
+      },
+      "passes": {
+        "v000/static": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_vendor/v000~1static/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_vendor/v200_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_vendor/v200_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_vendor/v250_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_vendor/v250_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        }
+      },
+      "static_f1": {
+        "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp32_vendor/v000~1static/f1",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.8856635689673176
+      }
+    },
+    "fp8_l4": {
+      "p99_ms": {
+        "pointer": "/test_eval/timing_e2e/fp8_l4/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 12.815330060229826
+      },
+      "passes": {
+        "v000/static": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4/v000~1static/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4/v200_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4/v200_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4/v250_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4/v250_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        }
+      },
+      "static_f1": {
+        "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4/v000~1static/f1",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.8873563218390804
+      }
+    },
+    "fp8_l4_mixed": {
+      "p99_ms": {
+        "pointer": "/test_eval/timing_e2e/fp8_l4_mixed/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 13.272465309955805
+      },
+      "passes": {
+        "v000/static": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4_mixed/v000~1static/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4_mixed/v200_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4_mixed/v200_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4_mixed/v250_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4_mixed/v250_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        }
+      },
+      "static_f1": {
+        "pointer": "/test_eval/accuracy_vs_fp32_vendor/fp8_l4_mixed/v000~1static/f1",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.8887497390941348
+      }
+    },
+    "int8_ptq": {
+      "p99_ms": {
+        "pointer": "/test_eval/timing_e2e/int8_ptq/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 12.960939609993147
+      },
+      "passes": {
+        "v000/static": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq/v000~1static/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq/v200_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq/v200_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq/v250_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq/v250_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        }
+      },
+      "static_f1": {
+        "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq/v000~1static/f1",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.8845873660110313
+      }
+    },
+    "int8_ptq_mixed": {
+      "p99_ms": {
+        "pointer": "/test_eval/timing_e2e/int8_ptq_mixed/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 12.992771429844652
+      },
+      "passes": {
+        "v000/static": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq_mixed/v000~1static/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq_mixed/v200_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq_mixed/v200_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq_mixed/v250_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq_mixed/v250_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        }
+      },
+      "static_f1": {
+        "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_ptq_mixed/v000~1static/f1",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.8843509064388414
+      }
+    },
+    "int8_qdq_onnx": {
+      "p99_ms": {
+        "pointer": "/test_eval/timing_e2e/int8_qdq_onnx/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 20.56884757090302
+      },
+      "passes": {
+        "v000/static": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_qdq_onnx/v000~1static/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": false
+        },
+        "v200_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_qdq_onnx/v200_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": false
+        },
+        "v200_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_qdq_onnx/v200_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": false
+        },
+        "v250_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_qdq_onnx/v250_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": false
+        },
+        "v250_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_qdq_onnx/v250_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": false
+        }
+      },
+      "static_f1": {
+        "pointer": "/test_eval/accuracy_vs_fp32_vendor/int8_qdq_onnx/v000~1static/f1",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.8877240800922529
+      }
+    },
+    "onnx_ort": {
+      "p99_ms": {
+        "pointer": "/test_eval/timing_e2e/onnx_ort/p99_ms",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 16.024984139285156
+      },
+      "passes": {
+        "v000/static": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/onnx_ort/v000~1static/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/onnx_ort/v200_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v200_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/onnx_ort/v200_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t16.7/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/onnx_ort/v250_t16.7~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        },
+        "v250_t33.3/per_row": {
+          "pointer": "/test_eval/accuracy_vs_fp32_vendor/onnx_ort/v250_t33.3~1per_row/passes",
+          "source": "artifacts/r3/r3_summary.json",
+          "value": true
+        }
+      },
+      "static_f1": {
+        "pointer": "/test_eval/accuracy_vs_fp32_vendor/onnx_ort/v000~1static/f1",
+        "source": "artifacts/r3/r3_summary.json",
+        "value": 0.8856635689673176
+      }
+    }
+  },
+  "record": {
+    "pointer": "/test_eval/record",
+    "source": "artifacts/r3/r3_summary.json",
+    "value": 2
+  },
+  "selected": {
+    "pointer": "/test_eval/selected",
+    "source": "artifacts/r3/r3_summary.json",
+    "value": "bf16_compile"
+  },
+  "title": "Static F1 against end-to-end p99 on L4, batch 1 (test_eval record)"
+}

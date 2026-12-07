@@ -791,6 +791,18 @@ def render_figures(figs: dict[str, dict[str, Any]], out: Path) -> list[Path]:
         xs = [j + (i - (len(plats) - 1) / 2) * w for j in range(len(variants))]
         ys = [v(d["roofline"][plat]["network_p50_ms"].get(n)) or 0.0 for n in variants]
         ax.bar(xs, ys, w * 0.92, color=SERIES[i], label=plat)
+        for x, n in zip(xs, variants, strict=True):
+            if n not in d["roofline"][plat]["network_p50_ms"]:  # variant not built there
+                ax.annotate(
+                    "n/a",
+                    (x, 0),
+                    xytext=(0, 2),
+                    textcoords="offset points",
+                    ha="center",
+                    fontsize=7,
+                    color=TEXT2,
+                    rotation=90,
+                )
     ax.set_xticks(range(len(variants)), variants, rotation=30, ha="right")
     ax.set_ylabel("network-only p50 ms")
     ax.legend(loc="upper right", fontsize=8)

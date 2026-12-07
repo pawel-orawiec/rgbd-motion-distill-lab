@@ -1,0 +1,105 @@
+{
+  "methods": {
+    "depth_geometric": {
+      "cluttered_touching": {
+        "pointer": "/methods/0/groups/cluttered_touching/f1_at_50",
+        "source": "artifacts/r0/baselines_static.json",
+        "value": 0.6653537342826844
+      },
+      "isolated": {
+        "pointer": "/methods/0/groups/isolated/f1_at_50",
+        "source": "artifacts/r0/baselines_static.json",
+        "value": 0.904178674351585
+      },
+      "overall": {
+        "pointer": "/methods/0/groups/overall/f1_at_50",
+        "source": "artifacts/r0/baselines_static.json",
+        "value": 0.7170909090909091
+      }
+    },
+    "student_motion_aware": {
+      "cluttered_touching": {
+        "pointer": "/test_eval/static/student_motion_aware/f1_at_50/cluttered_touching",
+        "source": "artifacts/r2/r2_summary.json",
+        "value": 0.8742390497401633
+      },
+      "isolated": {
+        "pointer": "/test_eval/static/student_motion_aware/f1_at_50/isolated",
+        "source": "artifacts/r2/r2_summary.json",
+        "value": 0.9578713968957872
+      },
+      "overall": {
+        "pointer": "/test_eval/static/student_motion_aware/f1_at_50/overall",
+        "source": "artifacts/r2/r2_summary.json",
+        "value": 0.885547201336675
+      }
+    },
+    "student_static": {
+      "cluttered_touching": {
+        "pointer": "/test_eval/static/student_static/f1_at_50/cluttered_touching",
+        "source": "artifacts/r2/r2_summary.json",
+        "value": 0.8507157464212679
+      },
+      "isolated": {
+        "pointer": "/test_eval/static/student_static/f1_at_50/isolated",
+        "source": "artifacts/r2/r2_summary.json",
+        "value": 0.9432598482110589
+      },
+      "overall": {
+        "pointer": "/test_eval/static/student_static/f1_at_50/overall",
+        "source": "artifacts/r2/r2_summary.json",
+        "value": 0.8644050425335656
+      }
+    },
+    "teacher_sam2_depth_prompted": {
+      "cluttered_touching": {
+        "pointer": "/methods/2/groups/cluttered_touching/f1_at_50",
+        "source": "artifacts/r0/baselines_static.json",
+        "value": 0.704104990080879
+      },
+      "isolated": {
+        "pointer": "/methods/2/groups/isolated/f1_at_50",
+        "source": "artifacts/r0/baselines_static.json",
+        "value": 0.920028818443804
+      },
+      "overall": {
+        "pointer": "/methods/2/groups/overall/f1_at_50",
+        "source": "artifacts/r0/baselines_static.json",
+        "value": 0.7446499065032205
+      }
+    }
+  },
+  "oracle_ceiling": {
+    "cluttered_touching": {
+      "pointer": "/methods/3/groups/cluttered_touching/f1_at_50",
+      "source": "artifacts/r0/baselines_static.json",
+      "value": 0.9923088085909156
+    },
+    "isolated": {
+      "pointer": "/methods/3/groups/isolated/f1_at_50",
+      "source": "artifacts/r0/baselines_static.json",
+      "value": 1.0
+    },
+    "overall": {
+      "pointer": "/methods/3/groups/overall/f1_at_50",
+      "source": "artifacts/r0/baselines_static.json",
+      "value": 0.9943181818181818
+    }
+  },
+  "regimes": [
+    "overall",
+    "isolated",
+    "cluttered_touching"
+  ],
+  "teacher_chosen": {
+    "pointer": "/teacher_choice/chosen",
+    "source": "artifacts/r2/r2_summary.json",
+    "value": "sam2_depth_prompted"
+  },
+  "thin_n_gt": {
+    "pointer": "/methods/0/groups/thin_or_low_height/n_gt",
+    "source": "artifacts/r0/baselines_static.json",
+    "value": 1
+  },
+  "title": "F1@0.5 by regime, static test_eval"
+}
