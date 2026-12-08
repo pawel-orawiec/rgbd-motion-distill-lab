@@ -2,7 +2,7 @@
 
 Offline **3D RGB-D Perception Distillation, Global-Shutter Depth vs. Rolling-Shutter RGB Stress Testing, and Edge-Ready Quantization Lab** running 100% on cloud GPUs (**Google Colab A100** and **L4**, zero local GPU contention).
 
-**Status:** Gates `R0`–`R3` complete (2026-12-07); `R4` (cross-gate report, reproducibility, release audit) in progress. Full results: [`artifacts/summary/report.md`](artifacts/summary/report.md), generated from the committed evidence, with every number traced to its source file in [`summary.json`](artifacts/summary/summary.json).
+**Status:** Gates `R0`–`R4` complete (2026-12-07), including the cross-gate report, the reproducibility check and the release audit. Full results: [`artifacts/summary/report.md`](artifacts/summary/report.md), generated from the committed evidence, with every number traced to its source file in [`summary.json`](artifacts/summary/summary.json).
 
 ## Results in brief
 
